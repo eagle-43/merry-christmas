@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>手勢交互聖誕樹</title>
+  <style>
+    :root {
+      --paper: #f4f0e6;
+      --muted: #9fb1b4;
+      --green: #62d6a1;
+      --gold: #ffd27a;
+      --red: #ff7882;
+      --glass: rgba(4, 14, 16, 0.64);
+      --line: rgba(220, 255, 242, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      color: var(--paper);
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 174, 45, 0.13), transparent 27%),
+        radial-gradient(circle at 50% 42%, rgba(30, 102, 75, 0.2), transparent 30%),
+        radial-gradient(circle at 76% 14%, rgba(23, 84, 104, 0.14), transparent 27%),
+        linear-gradient(145deg, #020709 0%, #061014 49%, #02090b 100%);
+      font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      content: "";
+      pointer-events: none;
+      opacity: 0.32;
+      background-image:
+        radial-gradient(circle at 12% 18%, #fff 0 0.7px, transparent 1px),
+        radial-gradient(circle at 76% 11%, #dffdf2 0 0.8px, transparent 1.2px),
+        radial-gradient(circle at 91% 37%, #fff 0 0.6px, transparent 1px),
+        radial-gradient(circle at 35% 71%, #bfffe6 0 0.7px, transparent 1.1px);
+      background-size: 190px 170px, 260px 230px, 310px 280px, 370px 330px;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    .interface {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .brand {
+      position: absolute;
+      top: clamp(24px, 4vw, 48px);
+      left: clamp(22px, 4.5vw, 72px);
+      z-index: 6;
+      width: min(480px, 48vw);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 13px;
+      color: #a8c2bd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 28px;
+      height: 1px;
+      content: "";
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Songti TC", serif;
+      font-size: clamp(34px, 5.2vw, 76px);
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+      text-shadow: 0 5px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    .subtitle {
+      max-width: 410px;
+      margin: 17px 0 0;
+      color: #a8b7b8;
+      font-size: clamp(12px, 1.1vw, 15px);
+      line-height: 1.75;
+      letter-spacing: 0.03em;
+    }
+
+    .status {
+      position: absolute;
+      top: clamp(24px, 4vw, 48px);
+      right: clamp(22px, 4vw, 56px);
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 206px;
+      padding: 11px 15px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(4, 15, 17, 0.62);
+      box-shadow: 0 12px 45px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(15px);
+      transition: border-color 300ms ease, background 300ms ease;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #718085;
+      box-shadow: 0 0 0 5px rgba(113, 128, 133, 0.1);
+      transition: background 300ms ease, box-shadow 300ms ease;
+    }
+
+    .status.is-open {
+      border-color: rgba(255, 210, 122, 0.34);
+      background: rgba(31, 24, 10, 0.7);
+    }
+
+    .status.is-open .status-dot {
+      background: var(--gold);
+      box-shadow: 0 0 0 5px rgba(255, 210, 122, 0.13), 0 0 18px var(--gold);
+    }
+
+    .status.is-fist {
+      border-color: rgba(98, 214, 161, 0.34);
+      background: rgba(5, 27, 23, 0.72);
+    }
+
+    .status.is-fist .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(98, 214, 161, 0.12), 0 0 18px var(--green);
+    }
+
+    .status.is-pinch {
+      border-color: rgba(142, 217, 255, 0.38);
+      background: rgba(4, 23, 34, 0.76);
+    }
+
+    .status.is-pinch .status-dot {
+      background: #8ed9ff;
+      box-shadow: 0 0 0 5px rgba(142, 217, 255, 0.13), 0 0 18px #8ed9ff;
+    }
+
+    .status-copy {
+      display: grid;
+      gap: 2px;
+    }
+
+    .status-copy strong {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+    }
+
+    .status-copy small {
+      color: #91a4a5;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+    }
+
+    .gesture-guide {
+      position: absolute;
+      bottom: clamp(24px, 4vw, 44px);
+      left: clamp(22px, 4.5vw, 72px);
+      z-index: 6;
+      display: flex;
+      gap: 9px;
+    }
+
+    .guide-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px 9px 9px;
+      border: 1px solid rgba(219, 255, 242, 0.09);
+      border-radius: 11px;
+      background: rgba(3, 12, 14, 0.47);
+      backdrop-filter: blur(10px);
+    }
+
+    .guide-glyph {
+      display: grid;
+      width: 33px;
+      height: 33px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: var(--gold);
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .guide-item:nth-child(2) .guide-glyph {
+      color: var(--green);
+    }
+
+    .guide-item:nth-child(3) .guide-glyph {
+      color: #8ed9ff;
+    }
+
+    .guide-item:nth-child(4) .guide-glyph {
+      color: var(--red);
+    }
+
+    .guide-copy {
+      display: grid;
+      gap: 3px;
+    }
+
+    .guide-copy strong {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .guide-copy small {
+      color: #7e9495;
+      font-size: 9px;
+    }
+
+    .greeting {
+      position: absolute;
+      top: 43%;
+      right: clamp(36px, 8vw, 145px);
+      z-index: 7;
+      width: clamp(230px, 25vw, 340px);
+      color: var(--paper);
+      text-align: right;
+      transform: translateY(-45%);
+      pointer-events: auto;
+    }
+
+    .greeting-script {
+      position: relative;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-family: "Great Vibes", "Brush Script MT", "Segoe Script", cursive;
+      font-size: clamp(40px, 4.2vw, 60px);
+      font-weight: 400;
+      line-height: 0.86;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      text-shadow:
+        0 0 18px rgba(255, 210, 100, 0.38),
+        0 5px 24px rgba(0, 0, 0, 0.48);
+      transform: rotate(-2deg);
+      transform-origin: right center;
+    }
+
+    .greeting-script::after {
+      display: block;
+      width: clamp(72px, 8vw, 112px);
+      height: 1px;
+      margin: 10px 3px 0 auto;
+      content: "";
+      background: linear-gradient(90deg, transparent, rgba(255, 214, 111, 0.85));
+      box-shadow: 0 0 12px rgba(255, 206, 88, 0.45);
+    }
+
+    .greeting-kicker {
+      display: block;
+      margin-bottom: 13px;
+      color: var(--green);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+    }
+
+    .greeting h2 {
+      margin: 0;
+      font-family: Georgia, "Songti TC", serif;
+      font-size: clamp(32px, 4vw, 55px);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.055em;
+      text-shadow: 0 5px 35px rgba(0, 0, 0, 0.42);
+    }
+
+    .greeting-name {
+      margin: 9px 0 0;
+      color: #d8e4df;
+      font-size: clamp(16px, 1.65vw, 22px);
+      letter-spacing: 0.06em;
+    }
+
+    .editable-name {
+      display: inline-block;
+      min-width: 2.9em;
+      padding: 0 0.08em 0.06em;
+      border-bottom: 1px solid rgba(255, 210, 122, 0.52);
+      outline: none;
+      color: var(--gold);
+      font-family: Georgia, "Songti TC", serif;
+      white-space: nowrap;
+      cursor: text;
+      transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .editable-name:empty::before {
+      color: rgba(255, 210, 122, 0.45);
+      content: attr(data-placeholder);
+    }
+
+    .editable-name:focus {
+      border-color: var(--gold);
+      background: rgba(255, 210, 122, 0.08);
+      color: #fff1bd;
+    }
+
+    .greeting-note {
+      margin: 9px 0 0;
+      color: #6f8583;
+      font-size: 9px;
+      letter-spacing: 0.05em;
+    }
+
+    .greeting-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .photo-count {
+      color: #718583;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+    }
+
+    .photo-add,
+    .utility-button {
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 210, 122, 0.25);
+      border-radius: 999px;
+      color: #ffe4a6;
+      background: rgba(255, 210, 122, 0.07);
+      font: 600 10px/1 "Segoe UI", "Microsoft JhengHei", sans-serif;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .photo-add:hover,
+    .utility-button:hover {
+      border-color: rgba(255, 210, 122, 0.5);
+      background: rgba(255, 210, 122, 0.13);
+      transform: translateY(-1px);
+    }
+
+    .photo-add:disabled {
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .utility-button.secondary {
+      color: #b7c9c4;
+      border-color: rgba(211, 255, 239, 0.15);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    body.is-clear-mode {
+      background:
+        radial-gradient(circle at 50% 27%, rgba(255, 177, 52, 0.12), transparent 27%),
+        radial-gradient(circle at 50% 45%, rgba(55, 88, 74, 0.16), transparent 30%),
+        linear-gradient(145deg, #020607 0%, #081011 55%, #020607 100%);
+    }
+
+    body.is-clear-mode::before {
+      opacity: 0.09;
+    }
+
+    body.is-clear-mode .photo-empty,
+    body.is-clear-mode .pinch-cursor,
+    body.is-clear-mode .brand,
+    body.is-clear-mode .status,
+    body.is-clear-mode .gesture-guide,
+    body.is-clear-mode .camera-card,
+    body.is-clear-mode .palette-panel,
+    body.is-clear-mode #photo-add,
+    body.is-clear-mode #photo-count,
+    body.is-clear-mode .greeting-kicker,
+    body.is-clear-mode .greeting-note {
+      display: none !important;
+    }
+
+    body.is-clear-mode .utility-button {
+      min-width: 96px;
+      padding: 10px 17px;
+      font-size: 10px;
+    }
+
+    .palette-panel {
+      display: grid;
+      gap: 9px;
+      margin-top: 15px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(220, 255, 242, 0.1);
+      text-align: left;
+    }
+
+    .palette-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #a5b8b4;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .palette-head small {
+      color: #617572;
+      font-size: 8px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+
+    .palette-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .palette-field {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      color: #819491;
+      background: rgba(255, 255, 255, 0.025);
+      font-size: 8px;
+      cursor: pointer;
+    }
+
+    .palette-field input {
+      width: 27px;
+      height: 21px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .palette-field input::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .palette-field input::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 5px;
+    }
+
+    .palette-field input::-moz-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 5px;
+    }
+
+    .palette-presets {
+      display: flex;
+      justify-content: flex-start;
+      gap: 7px;
+    }
+
+    .theme-dot {
+      width: 23px;
+      height: 23px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--swatch-a) 0 52%, var(--swatch-b) 52% 100%);
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .theme-dot:hover,
+    .theme-dot.is-active {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .photo-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      overflow: hidden;
+      perspective: 1000px;
+      pointer-events: none;
+    }
+
+    #foreground-scene {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .pinch-cursor {
+      position: absolute;
+      z-index: 6;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(142, 217, 255, 0.8);
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.7);
+      box-shadow: 0 0 25px rgba(142, 217, 255, 0.3);
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+
+    .pinch-cursor::before,
+    .pinch-cursor::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      content: "";
+      background: rgba(196, 239, 255, 0.86);
+      transform: translate(-50%, -50%);
+    }
+
+    .pinch-cursor::before {
+      width: 10px;
+      height: 1px;
+    }
+
+    .pinch-cursor::after {
+      width: 1px;
+      height: 10px;
+    }
+
+    .pinch-cursor.is-active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      animation: pinch-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pinch-pulse {
+      50% {
+        box-shadow: 0 0 38px rgba(142, 217, 255, 0.55);
+      }
+    }
+
+    .photo-card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      aspect-ratio: 4 / 5;
+      padding: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 246, 195, 0.9);
+      border-radius: 11px;
+      background:
+        linear-gradient(
+          135deg,
+          #6f3f05 0%,
+          #ffdf7c 17%,
+          #a96108 35%,
+          #fff0aa 51%,
+          #9e5a07 70%,
+          #ffd76d 100%
+        );
+      box-shadow:
+        0 18px 55px rgba(0, 0, 0, 0.5),
+        0 0 8px rgba(255, 204, 80, 0.2),
+        0 0 0 2px rgba(94, 54, 2, 0.76) inset,
+        0 0 0 3px rgba(255, 238, 161, 0.5) inset;
+      pointer-events: auto;
+      transform-origin: center;
+      will-change: transform, opacity;
+    }
+
+    .photo-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(85, 48, 3, 0.82);
+      border-radius: 6px;
+      object-fit: cover;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.55) inset;
+      animation: photo-reveal 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .photo-card::after {
+      position: absolute;
+      inset: 4px;
+      content: "";
+      border: 1px solid rgba(255, 249, 209, 0.48);
+      border-radius: 7px;
+      box-shadow:
+        0 0 0 1px rgba(73, 40, 0, 0.32),
+        0 0 13px rgba(255, 235, 154, 0.3) inset;
+      pointer-events: none;
+    }
+
+    .photo-shine {
+      position: absolute;
+      top: -40%;
+      bottom: -40%;
+      left: 0;
+      z-index: 4;
+      width: 38%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.12) 30%,
+        rgba(255, 255, 255, 0.78) 50%,
+        rgba(255, 255, 255, 0.1) 70%,
+        transparent
+      );
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-180%) rotate(13deg);
+      animation: frame-shine 4.8s ease-in-out infinite;
+    }
+
+    .frame-corner {
+      position: absolute;
+      z-index: 5;
+      width: 12px;
+      height: 12px;
+      border-color: #fff1a8;
+      border-style: solid;
+      filter: drop-shadow(0 0 3px rgba(255, 209, 89, 0.9));
+      pointer-events: none;
+    }
+
+    .frame-corner.tl {
+      top: 2px;
+      left: 2px;
+      border-width: 2px 0 0 2px;
+      border-radius: 6px 0 0;
+    }
+
+    .frame-corner.tr {
+      top: 2px;
+      right: 2px;
+      border-width: 2px 2px 0 0;
+      border-radius: 0 6px 0 0;
+    }
+
+    .frame-corner.bl {
+      bottom: 2px;
+      left: 2px;
+      border-width: 0 0 2px 2px;
+      border-radius: 0 0 0 6px;
+    }
+
+    .frame-corner.br {
+      right: 2px;
+      bottom: 2px;
+      border-width: 0 2px 2px 0;
+      border-radius: 0 0 6px;
+    }
+
+    @keyframes frame-shine {
+      0%,
+      12% {
+        opacity: 0;
+        transform: translateX(-180%) rotate(13deg);
+      }
+      20% {
+        opacity: 0.78;
+      }
+      48% {
+        opacity: 0.64;
+        transform: translateX(310%) rotate(13deg);
+      }
+      56%,
+      100% {
+        opacity: 0;
+        transform: translateX(310%) rotate(13deg);
+      }
+    }
+
+    @keyframes photo-reveal {
+      from {
+        opacity: 0;
+        filter: brightness(2.1) blur(2px);
+        transform: scale(1.12);
+      }
+      to {
+        opacity: 1;
+        filter: brightness(1) blur(0);
+        transform: scale(1);
+      }
+    }
+
+    .photo-card.is-focused {
+      border-color: #fff1ae;
+      box-shadow:
+        0 24px 80px rgba(0, 0, 0, 0.55),
+        0 0 28px rgba(255, 208, 75, 0.72),
+        0 0 70px rgba(255, 177, 31, 0.26),
+        0 0 0 2px rgba(92, 51, 0, 0.7) inset;
+    }
+
+    .photo-card.is-focused .photo-shine {
+      animation-duration: 2.5s;
+    }
+
+    .photo-card.is-focused .photo-remove {
+      display: none;
+    }
+
+    .photo-remove {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 6;
+      display: grid;
+      width: 21px;
+      height: 21px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.62);
+      font: 14px/1 sans-serif;
+      opacity: 0;
+      cursor: pointer;
+      transition: opacity 160ms ease, background 160ms ease;
+    }
+
+    .photo-card:hover .photo-remove,
+    .photo-card:focus-within .photo-remove {
+      opacity: 1;
+    }
+
+    .photo-remove:hover {
+      background: rgba(158, 37, 46, 0.9);
+    }
+
+    .photo-empty {
+      position: absolute;
+      top: 49%;
+      left: 42%;
+      z-index: 4;
+      display: grid;
+      width: 118px;
+      min-height: 144px;
+      padding: 16px;
+      align-content: center;
+      justify-items: center;
+      gap: 8px;
+      border: 1px dashed rgba(255, 223, 158, 0.36);
+      border-radius: 13px;
+      color: #c8d5d0;
+      background: rgba(4, 19, 18, 0.57);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      cursor: pointer;
+      pointer-events: auto;
+      transform: translate(-50%, -50%);
+      transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+    }
+
+    .photo-empty:hover {
+      border-color: rgba(255, 223, 158, 0.72);
+      background: rgba(13, 35, 30, 0.77);
+      transform: translate(-50%, -50%) scale(1.03);
+    }
+
+    .photo-empty strong {
+      color: var(--gold);
+      font-size: 24px;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .photo-empty span {
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .photo-empty small {
+      color: #718583;
+      font-size: 8px;
+      line-height: 1.5;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .camera-card {
+      position: absolute;
+      right: clamp(22px, 4vw, 56px);
+      bottom: clamp(24px, 4vw, 44px);
+      z-index: 6;
+      width: clamp(176px, 21vw, 268px);
+      overflow: hidden;
+      border: 1px solid rgba(211, 255, 239, 0.15);
+      border-radius: 15px;
+      background: rgba(2, 10, 12, 0.76);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(16px);
+    }
+
+    .camera-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(211, 255, 239, 0.09);
+      color: #91a9a7;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+    }
+
+    .camera-state {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #647879;
+      letter-spacing: 0.06em;
+    }
+
+    .camera-state::before {
+      width: 5px;
+      height: 5px;
+      content: "";
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .camera-card.is-live .camera-state {
+      color: var(--green);
+    }
+
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(94, 220, 168, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(94, 220, 168, 0.045) 1px, transparent 1px),
+        #071315;
+      background-size: 24px 24px;
+    }
+
+    #camera,
+    #hand-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #camera {
+      object-fit: cover;
+      opacity: 0;
+      transform: scaleX(-1);
+      transition: opacity 500ms ease;
+    }
+
+    .camera-card.is-live #camera {
+      opacity: 0.72;
+    }
+
+    #hand-overlay {
+      z-index: 2;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 8px;
+      padding: 20px;
+      color: #718586;
+      text-align: center;
+      font-size: 10px;
+      line-height: 1.55;
+      transition: opacity 400ms ease;
+    }
+
+    .camera-card.is-live .camera-placeholder {
+      opacity: 0;
+    }
+
+    .camera-icon {
+      position: relative;
+      width: 24px;
+      height: 18px;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+    }
+
+    .camera-icon::after {
+      position: absolute;
+      top: 4px;
+      right: -7px;
+      width: 6px;
+      height: 8px;
+      content: "";
+      border: 1px solid currentColor;
+      border-left: 0;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .scan-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 3;
+      width: 100%;
+      height: 1px;
+      opacity: 0;
+      background: linear-gradient(90deg, transparent, rgba(118, 255, 201, 0.7), transparent);
+    }
+
+    .camera-card.is-live .scan-line {
+      opacity: 0.7;
+      animation: scan 3.6s linear infinite;
+    }
+
+    @keyframes scan {
+      from { top: 7%; }
+      to { top: 93%; }
+    }
+
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      padding: 22px;
+      place-items: center;
+      background: rgba(1, 7, 9, 0.68);
+      backdrop-filter: blur(18px);
+      transition: opacity 500ms ease, visibility 500ms ease;
+    }
+
+    .gate.is-hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .gate-card {
+      position: relative;
+      width: min(520px, 100%);
+      overflow: hidden;
+      padding: clamp(30px, 6vw, 54px);
+      border: 1px solid rgba(209, 255, 236, 0.16);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 85% 5%, rgba(255, 210, 122, 0.13), transparent 25%),
+        linear-gradient(145deg, rgba(10, 26, 27, 0.96), rgba(3, 13, 16, 0.96));
+      box-shadow: 0 32px 120px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    .gate-star {
+      position: relative;
+      width: 43px;
+      height: 43px;
+      margin: 0 auto 22px;
+    }
+
+    .gate-star::before,
+    .gate-star::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      content: "";
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+    }
+
+    .gate-star::before {
+      width: 5px;
+      height: 43px;
+      background: var(--gold);
+      box-shadow: 0 0 22px rgba(255, 210, 122, 0.55);
+    }
+
+    .gate-star::after {
+      width: 43px;
+      height: 5px;
+      background: var(--gold);
+      box-shadow: 0 0 22px rgba(255, 210, 122, 0.55);
+    }
+
+    .gate-kicker {
+      margin-bottom: 11px;
+      color: var(--green);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+    }
+
+    .gate h2 {
+      margin: 0;
+      font-family: Georgia, "Songti TC", serif;
+      font-size: clamp(27px, 5vw, 40px);
+      font-weight: 400;
+      letter-spacing: -0.025em;
+    }
+
+    .load-message {
+      margin: 18px 0 8px;
+      color: #d4dfdc;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .load-detail {
+      min-height: 38px;
+      margin: 0;
+      color: #7f9594;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .load-track {
+      height: 2px;
+      margin: 22px 0;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .load-track span {
+      display: block;
+      width: 38%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, transparent, var(--green), var(--gold), transparent);
+      animation: loading 1.8s ease-in-out infinite;
+    }
+
+    @keyframes loading {
+      from { transform: translateX(-110%); }
+      to { transform: translateX(360%); }
+    }
+
+    .gate button {
+      min-width: 220px;
+      padding: 13px 24px;
+      border: 1px solid rgba(255, 224, 163, 0.28);
+      border-radius: 999px;
+      color: #172019;
+      background: var(--gold);
+      box-shadow: 0 10px 35px rgba(255, 210, 122, 0.16);
+      font: 700 12px/1 "Segoe UI", "Microsoft JhengHei", sans-serif;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+    }
+
+    .gate button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 42px rgba(255, 210, 122, 0.24);
+    }
+
+    .gate button:disabled {
+      cursor: wait;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .privacy-note {
+      margin: 14px 0 0;
+      color: #637675;
+      font-size: 9px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 760px) {
+      .brand {
+        width: calc(100vw - 44px);
+      }
+
+      .subtitle {
+        max-width: 290px;
+        margin-top: 12px;
+      }
+
+      .status {
+        top: auto;
+        right: 22px;
+        bottom: 190px;
+        min-width: 0;
+        padding: 8px 12px;
+      }
+
+      .status-copy small {
+        display: none;
+      }
+
+      .greeting {
+        top: 188px;
+        right: 22px;
+        width: 194px;
+        text-align: right;
+        transform: none;
+      }
+
+      .greeting h2 {
+        font-size: 32px;
+      }
+
+      .greeting-script {
+        margin-bottom: 6px;
+        font-size: 36px;
+      }
+
+      .greeting-note {
+        display: none;
+      }
+
+      .greeting-actions {
+        margin-top: 13px;
+      }
+
+      .gesture-guide {
+        bottom: 22px;
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+      }
+
+      .guide-copy small {
+        display: none;
+      }
+
+      .guide-item {
+        padding: 6px;
+      }
+
+      .guide-glyph {
+        width: 29px;
+        height: 29px;
+      }
+
+      .photo-remove {
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .camera-card {
+        right: 16px;
+        bottom: 20px;
+        width: 150px;
+      }
+
+      .status {
+        right: 16px;
+        bottom: 160px;
+      }
+
+      .greeting {
+        top: 173px;
+        right: 16px;
+        width: 168px;
+      }
+
+      .greeting h2 {
+        font-size: 27px;
+      }
+
+      .greeting-script {
+        font-size: 31px;
+      }
+
+      .greeting-script::after {
+        margin-top: 7px;
+      }
+
+      .greeting-name {
+        margin-top: 5px;
+        font-size: 14px;
+      }
+
+      .greeting-kicker {
+        margin-bottom: 7px;
+        font-size: 8px;
+      }
+
+      .greeting-actions {
+        gap: 7px;
+        margin-top: 10px;
+      }
+
+      .photo-count {
+        display: none;
+      }
+
+      .photo-add {
+        padding: 7px 10px;
+        font-size: 9px;
+      }
+
+      .camera-head {
+        padding: 7px 9px;
+      }
+
+      .gesture-guide {
+        bottom: 19px;
+        left: 16px;
+        grid-template-columns: repeat(2, 78px);
+        gap: 5px;
+      }
+
+      .guide-item {
+        gap: 7px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scan-line,
+      .load-track span,
+      .photo-shine,
+      .photo-card img {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 聖誕樹、燈光與雪花都畫在這個 Canvas 裡 -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <main class="interface">
+    <div id="photo-layer" class="photo-layer" aria-live="polite"></div>
+    <canvas id="foreground-scene" aria-hidden="true"></canvas>
+    <div id="pinch-cursor" class="pinch-cursor" aria-hidden="true"></div>
+    <button id="photo-empty" class="photo-empty" type="button" aria-label="插入照片">
+      <strong>＋</strong>
+      <span>插入照片</span>
+      <small>可一次選擇多張</small>
+    </button>
+
+    <header class="brand">
+      <div class="eyebrow">Interactive holiday experiment</div>
+      <h1>手勢 3D 聖誕樹</h1>
+      <p class="subtitle">左右移動手掌，帶動聖誕樹旋轉；手停下來，它會自己慢慢轉動。拇指與食指一捏，放大離手最近的相片。</p>
+    </header>
+
+    <aside id="status" class="status" aria-live="polite">
+      <span class="status-dot"></span>
+      <span class="status-copy">
+        <strong id="status-title">等待手勢</strong>
+        <small id="status-detail">舉起手，左右移動可旋轉</small>
+      </span>
+    </aside>
+
+    <aside id="greeting" class="greeting" aria-label="聖誕祝福">
+      <div class="greeting-script" aria-label="Merry Christmas">Merry Christmas</div>
+      <h2 id="greeting-title">聖誕快樂</h2>
+      <p id="greeting-name" class="greeting-name">
+        親愛的
+        <span
+          id="editable-name"
+          class="editable-name"
+          contenteditable="true"
+          role="textbox"
+          aria-label="可編輯的收件人名字"
+          data-placeholder="xxx"
+          spellcheck="false">xxx</span>
+      </p>
+      <p class="greeting-note">點擊名字即可編輯</p>
+      <div class="greeting-actions">
+        <span id="photo-count" class="photo-count">尚未加入照片</span>
+        <button id="photo-add" class="photo-add" type="button">＋ 插入照片</button>
+        <button id="site-save-button" class="utility-button" type="button"
+          title="下載包含目前設定與照片的網站；上傳至 HTTPS 託管後即可分享網址">保存分享網站</button>
+        <button id="clear-toggle" class="utility-button secondary" type="button">清屏</button>
+      </div>
+      <input id="photo-input" class="file-input" type="file" accept="image/*" multiple>
+      <div class="palette-panel" aria-label="聖誕樹配色設定">
+        <div class="palette-head">
+          <span>聖誕樹配色</span>
+          <small>即時預覽</small>
+        </div>
+        <div class="palette-controls">
+          <label class="palette-field">
+            <span>樹身</span>
+            <input id="tree-color" type="color" value="#0c9a61" aria-label="選擇樹身顏色">
+          </label>
+          <label class="palette-field">
+            <span>燈光</span>
+            <input id="light-color" type="color" value="#ffd15c" aria-label="選擇燈光顏色">
+          </label>
+        </div>
+        <div class="palette-presets" aria-label="配色主題">
+          <button class="theme-dot is-active" type="button" data-tree="#0c9a61" data-light="#ffd15c"
+            style="--swatch-a:#0c9a61;--swatch-b:#ffd15c" title="金碧輝煌" aria-label="金碧輝煌"></button>
+          <button class="theme-dot" type="button" data-tree="#18e5a2" data-light="#ff5ca8"
+            style="--swatch-a:#18e5a2;--swatch-b:#ff5ca8" title="霓虹糖" aria-label="霓虹糖"></button>
+          <button class="theme-dot" type="button" data-tree="#38cfff" data-light="#d9fbff"
+            style="--swatch-a:#38cfff;--swatch-b:#d9fbff" title="冰晶藍" aria-label="冰晶藍"></button>
+          <button class="theme-dot" type="button" data-tree="#e33f5f" data-light="#ffd167"
+            style="--swatch-a:#e33f5f;--swatch-b:#ffd167" title="紅金" aria-label="紅金"></button>
+          <button class="theme-dot" type="button" data-tree="#98e33f" data-light="#78d8ff"
+            style="--swatch-a:#98e33f;--swatch-b:#78d8ff" title="青檸" aria-label="青檸"></button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="gesture-guide" aria-label="手勢操作說明">
+      <div class="guide-item">
+        <span class="guide-glyph">OPEN</span>
+        <span class="guide-copy">
+          <strong>張開手掌</strong>
+          <small>散開粒子 / 點亮燈光</small>
+        </span>
+      </div>
+      <div class="guide-item">
+        <span class="guide-glyph">MOVE</span>
+        <span class="guide-copy">
+          <strong>左右移動</strong>
+          <small>帶動 3D 聖誕樹旋轉</small>
+        </span>
+      </div>
+      <div class="guide-item">
+        <span class="guide-glyph">PINCH</span>
+        <span class="guide-copy">
+          <strong>雙指捏合</strong>
+          <small>放大離手最近的相片</small>
+        </span>
+      </div>
+      <div class="guide-item">
+        <span class="guide-glyph">FIST</span>
+        <span class="guide-copy">
+          <strong>握緊拳頭</strong>
+          <small>聚攏粒子 / 回到樹形</small>
+        </span>
+      </div>
+    </section>
+
+    <section id="camera-card" class="camera-card" aria-label="相機手勢辨識畫面">
+      <div class="camera-head">
+        <span>HAND TRACKING</span>
+        <span id="camera-state" class="camera-state">待機</span>
+      </div>
+      <div class="camera-stage">
+        <video id="camera" playsinline muted></video>
+        <canvas id="hand-overlay" aria-hidden="true"></canvas>
+        <div class="camera-placeholder">
+          <span class="camera-icon"></span>
+          <span>相機畫面會顯示在這裡</span>
+        </div>
+        <span class="scan-line"></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- 第一次開啟時的權限／載入提示 -->
+  <section id="gate" class="gate">
+    <div class="gate-card">
+      <div class="gate-star" aria-hidden="true"></div>
+      <div class="gate-kicker">A small gesture of light</div>
+      <h2 id="gate-title">把光交給你的手</h2>
+      <p id="load-message" class="load-message">開始前，請允許瀏覽器使用相機。</p>
+      <p id="load-detail" class="load-detail">第一次使用時，MediaPipe 手勢模型需要從網路下載，可能需要幾秒鐘。</p>
+      <div class="load-track"><span></span></div>
+      <button id="start-button" type="button">允許相機，開始互動</button>
+      <p class="privacy-note">相機影像只在你的瀏覽器中處理，不會上傳到伺服器。</p>
+    </div>
+  </section>
+
+  <!-- MediaPipe Hands：手勢辨識核心。固定版本可避免 CDN 未來更新造成差異。 -->
+  <script
+    id="hands-sdk"
+    src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"
+    crossorigin="anonymous"
+    defer></script>
+
+  <script>
+    // 分享版 HTML 會把配色、名字及照片放在這個 JSON 區塊裡。
+    const bakedConfigNode = document.getElementById("baked-config");
+    let bakedConfig = null;
+    if (bakedConfigNode) {
+      try {
+        bakedConfig = JSON.parse(bakedConfigNode.textContent);
+      } catch (error) {
+        console.warn("分享設定讀取失敗，將使用預設值。", error);
+      }
+      bakedConfigNode.remove();
+    }
+
+    // ===== 基本元素與共用狀態 =====
+    const scene = document.getElementById("scene");
+    const ctx = scene.getContext("2d");
+    const foregroundScene = document.getElementById("foreground-scene");
+    const foregroundCtx = foregroundScene.getContext("2d");
+    const video = document.getElementById("camera");
+    const handOverlay = document.getElementById("hand-overlay");
+    const handCtx = handOverlay.getContext("2d");
+    const cameraCard = document.getElementById("camera-card");
+    const cameraStage = document.querySelector(".camera-stage");
+    const cameraState = document.getElementById("camera-state");
+    const status = document.getElementById("status");
+    const statusTitle = document.getElementById("status-title");
+    const statusDetail = document.getElementById("status-detail");
+    const gate = document.getElementById("gate");
+    const gateTitle = document.getElementById("gate-title");
+    const loadMessage = document.getElementById("load-message");
+    const loadDetail = document.getElementById("load-detail");
+    const startButton = document.getElementById("start-button");
+    const handsScript = document.getElementById("hands-sdk");
+    const photoLayer = document.getElementById("photo-layer");
+    const photoInput = document.getElementById("photo-input");
+    const photoAdd = document.getElementById("photo-add");
+    const photoEmpty = document.getElementById("photo-empty");
+    const photoCount = document.getElementById("photo-count");
+    const editableName = document.getElementById("editable-name");
+    const pinchCursor = document.getElementById("pinch-cursor");
+    const clearToggle = document.getElementById("clear-toggle");
+    const siteSaveButton = document.getElementById("site-save-button");
+    const treeColorInput = document.getElementById("tree-color");
+    const lightColorInput = document.getElementById("light-color");
+    const themeDots = [...document.querySelectorAll(".theme-dot")];
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let treeParticles = [];
+    let lights = [];
+    let snowflakes = [];
+    let hands = null;
+    let stream = null;
+    let modelReady = false;
+    let startRequested = false;
+    let detectionStarted = false;
+    let handsLoadFailed = false;
+    let handsFallbackStarted = false;
+    let handsCdnBase =
+      "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240";
+    let treeYaw = 0;
+    let spinMomentum = 0;
+    let lastManualRotationAt = -Infinity;
+    let filteredHandX = null;
+
+    // 相片環與捏合手勢狀態
+    const MAX_PHOTOS = 12;
+    let photoItems = [];
+    let nextPhotoId = 1;
+    let focusedPhotoId = null;
+    let pinchActive = false;
+    let pinchOnFrames = 0;
+    let pinchOffFrames = 0;
+    let pinchScreenX = width * 0.5;
+    let pinchScreenY = height * 0.5;
+    let photoCardWidth = 118;
+    let treeHex = "#0c9a61";
+    let lightHex = "#ffd15c";
+    let treeTheme = { h: 156, s: 86, l: 33 };
+    let lightTheme = { h: 44, s: 100, l: 68 };
+    let treeRgb = { r: 12, g: 154, b: 97 };
+    let lightRgb = { r: 255, g: 209, b: 92 };
+    let clearMode = false;
+
+    // spread 控制散開程度，gather 控制握拳後的聚攏程度。
+    let targetSpread = 0;
+    let targetGather = 0;
+    let spread = 0;
+    let gather = 0;
+    let lastFrameTime = 0;
+
+    // ===== 產生聖誕樹粒子 =====
+    function randomBetween(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function normalizeHex(value, fallback) {
+      return /^#[0-9a-f]{6}$/i.test(value || "") ? value.toLowerCase() : fallback;
+    }
+
+    function hexToRgb(hex) {
+      const value = normalizeHex(hex, "#0c9a61").slice(1);
+      return {
+        r: parseInt(value.slice(0, 2), 16),
+        g: parseInt(value.slice(2, 4), 16),
+        b: parseInt(value.slice(4, 6), 16)
+      };
+    }
+
+    function rgbToHsl({ r, g, b }) {
+      const red = r / 255;
+      const green = g / 255;
+      const blue = b / 255;
+      const max = Math.max(red, green, blue);
+      const min = Math.min(red, green, blue);
+      const delta = max - min;
+      let hue = 0;
+
+      if (delta !== 0) {
+        if (max === red) hue = ((green - blue) / delta) % 6;
+        else if (max === green) hue = (blue - red) / delta + 2;
+        else hue = (red - green) / delta + 4;
+        hue *= 60;
+        if (hue < 0) hue += 360;
+      }
+
+      const lightness = (max + min) / 2;
+      const saturation = delta === 0
+        ? 0
+        : delta / (1 - Math.abs(2 * lightness - 1));
+      return {
+        h: hue,
+        s: saturation * 100,
+        l: lightness * 100
+      };
+    }
+
+    function updateColorControls(activeColors = null) {
+      treeColorInput.value = treeHex;
+      lightColorInput.value = lightHex;
+      document.documentElement.style.setProperty("--green", treeHex);
+      document.documentElement.style.setProperty("--gold", lightHex);
+      themeDots.forEach((button) => {
+        const matches = button.dataset.tree === treeHex && button.dataset.light === lightHex;
+        button.classList.toggle("is-active", matches || Boolean(activeColors?.includes(button)));
+      });
+    }
+
+    function setPalette(newTreeHex, newLightHex, persist = true) {
+      treeHex = normalizeHex(newTreeHex, treeHex);
+      lightHex = normalizeHex(newLightHex, lightHex);
+      treeRgb = hexToRgb(treeHex);
+      lightRgb = hexToRgb(lightHex);
+      treeTheme = rgbToHsl(treeRgb);
+      lightTheme = rgbToHsl(lightRgb);
+
+      const activeButton = themeDots.find(
+        (button) => button.dataset.tree === treeHex && button.dataset.light === lightHex
+      );
+      updateColorControls(activeButton ? [activeButton] : []);
+
+      if (persist) {
+        try {
+          window.localStorage.setItem(
+            "gesture-tree-colors-gold-v2",
+            JSON.stringify({ treeHex, lightHex })
+          );
+        } catch (error) {
+          // 隱私模式可能停用儲存，不影響即時配色。
+        }
+      }
+    }
+
+    function getLightColor(light, alpha = 1) {
+      if (light.accent > 0.95) {
+        return `rgba(255, 252, 225, ${alpha})`;
+      }
+
+      if (light.accent > 0.86) {
+        const redHue = (352 + light.hueShift * 0.45 + 360) % 360;
+        return `hsla(${redHue}, 92%, 58%, ${alpha})`;
+      }
+
+      // 大部分燈泡跟隨指定燈色，少數混入樹身色，形成有層次的彩色燈串。
+      const useTreeAccent = light.accent > 0.74;
+      const base = useTreeAccent ? treeTheme : lightTheme;
+      const hue = (base.h + light.hueShift + 360) % 360;
+      const saturation = clamp(base.s + light.saturationShift, 45, 100);
+      const lightness = clamp(
+        base.l + light.lightnessShift + (useTreeAccent ? -5 : 7),
+        35,
+        90
+      );
+      return `hsla(${hue}, ${saturation}%, ${lightness}%, ${alpha})`;
+    }
+
+    function getTreeParticleColor(particle, spreadAmount = 0) {
+      if (particle.tone === "gold") {
+        return {
+          hue: (lightTheme.h + particle.hueShift * 0.65 + 360) % 360,
+          saturation: clamp(lightTheme.s + particle.saturationShift, 76, 100),
+          lightness: clamp(lightTheme.l + particle.lightnessShift * 0.45, 48, 84)
+        };
+      }
+
+      if (particle.tone === "red") {
+        return {
+          hue: (352 + particle.hueShift * 0.35 + 360) % 360,
+          saturation: 94,
+          lightness: clamp(54 + particle.lightnessShift * 0.28, 46, 66)
+        };
+      }
+
+      if (particle.tone === "white") {
+        return {
+          hue: (lightTheme.h + 360) % 360,
+          saturation: 24,
+          lightness: 84
+        };
+      }
+
+      return {
+        hue: (treeTheme.h + particle.hueShift + 360) % 360,
+        saturation: clamp(treeTheme.s + particle.saturationShift + 8, 60, 100),
+        lightness: clamp(treeTheme.l + particle.lightnessShift + spreadAmount * 8, 22, 88)
+      };
+    }
+
+    function createTreeParticles() {
+      const isSmallScreen = window.innerWidth < 700;
+      const greenCount = isSmallScreen ? 1350 : 2400;
+      const lightCount = isSmallScreen ? 210 : 360;
+
+      treeParticles = [];
+      lights = [];
+
+      // 綠色粒子填滿三角形樹身；部分粒子靠近邊緣，讓輪廓更清楚。
+      for (let i = 0; i < greenCount; i += 1) {
+        const t = Math.pow(Math.random(), 0.8);
+        const y = -0.7 + t * 1.4;
+        const radius = 0.02 + t * 0.62;
+        const onEdge = Math.random() < 0.34;
+        const worldAngle = Math.random() * Math.PI * 2;
+        const radial = onEdge
+          ? radius * randomBetween(0.84, 1)
+          : Math.sqrt(Math.random()) * radius;
+        const x = Math.cos(worldAngle) * radial;
+        const z = Math.sin(worldAngle) * radial;
+        const shapeAngle = Math.random() * Math.PI * 2;
+        const scatterAngle = Math.random() * Math.PI * 2;
+        const scatterRadius = Math.sqrt(Math.random()) * 1.08;
+        const toneRoll = Math.random();
+        const tone = toneRoll < 0.52
+          ? "tree"
+          : toneRoll < 0.78
+            ? "gold"
+            : toneRoll < 0.94
+              ? "red"
+              : "white";
+        const shapeType = tone === "gold"
+          ? (Math.random() < 0.72 ? "cube" : "gem")
+          : tone === "red"
+            ? (Math.random() < 0.34 ? "cube" : "gem")
+            : (Math.random() < 0.42 ? "cube" : "gem");
+
+        treeParticles.push({
+          x,
+          y,
+          z,
+          // 使用極座標分佈，散開後會形成覆蓋整個畫面的旋轉粒子雲。
+          sx: Math.cos(scatterAngle),
+          sy: Math.sin(scatterAngle),
+          scatterRadius,
+          size: randomBetween(1.2, 3),
+          hueShift: randomBetween(-14, 15),
+          saturationShift: randomBetween(-12, 8),
+          lightnessShift: randomBetween(-14, 14),
+          tone,
+          shapeType,
+          shapeCos: Math.cos(shapeAngle),
+          shapeSin: Math.sin(shapeAngle),
+          alpha: randomBetween(0.62, 1),
+          phase: Math.random() * Math.PI * 2,
+          speed: randomBetween(0.5, 1.5),
+          delay: Math.random(),
+          depth: randomBetween(0.65, 1),
+          foreground: Math.random() < 0.18
+        });
+      }
+
+      // 金色、紅色與淺綠燈泡沿著螺旋線分佈。
+      for (let i = 0; i < lightCount; i += 1) {
+        const t = i / lightCount;
+        const angle = t * Math.PI * 13 + randomBetween(-0.08, 0.08);
+        const radius = 0.04 + t * 0.58;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = -0.64 + t * 1.24;
+        const scatterAngle = Math.random() * Math.PI * 2;
+        const scatterRadius = Math.sqrt(Math.random()) * 1.08;
+
+        lights.push({
+          x,
+          y,
+          z,
+          sx: Math.cos(scatterAngle),
+          sy: Math.sin(scatterAngle),
+          scatterRadius,
+          size: randomBetween(1.9, 3.8),
+          accent: Math.random(),
+          hueShift: randomBetween(-16, 16),
+          saturationShift: randomBetween(-10, 8),
+          lightnessShift: randomBetween(-8, 16),
+          phase: Math.random() * Math.PI * 2,
+          speed: randomBetween(1.2, 3),
+          delay: Math.random(),
+          depth: randomBetween(0.6, 1),
+          foreground: Math.random() < 0.32
+        });
+      }
+    }
+
+    function createSnowflakes() {
+      const count = Math.max(45, Math.floor(width / 23));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: randomBetween(0.35, 1.4),
+        speed: randomBetween(0.08, 0.4),
+        drift: randomBetween(-0.08, 0.08),
+        alpha: randomBetween(0.12, 0.58),
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function getTreeLayout() {
+      const horizontalRatio = width >= 1000 ? 0.42 : width >= 760 ? 0.45 : 0.5;
+      return {
+        scale: Math.min(width * (width < 760 ? 0.76 : 0.78), height * 0.54),
+        centerX: width * horizontalRatio,
+        centerY: height * 0.49
+      };
+    }
+
+    function updatePhotoCount() {
+      const count = photoItems.length;
+      photoCount.textContent = count
+        ? `${count} / ${MAX_PHOTOS} 張 · 捏合放大`
+        : "尚未加入照片";
+      photoEmpty.hidden = count > 0;
+      photoAdd.disabled = count >= MAX_PHOTOS;
+      photoAdd.style.opacity = count >= MAX_PHOTOS ? "0.45" : "1";
+    }
+
+    function arrangePhotos(preserveScatter = false) {
+      const count = photoItems.length;
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      photoItems.forEach((item, index) => {
+        if (count === 1) {
+          item.scatterX = 0;
+          item.scatterY = 0;
+        } else if (
+          !preserveScatter ||
+          !Number.isFinite(item.scatterX) ||
+          !Number.isFinite(item.scatterY)
+        ) {
+          // 在中央橢圓區域內隨機找位置，並盡量和其他照片保持距離。
+          let bestPoint = { x: 0, y: 0 };
+          let bestSeparation = -1;
+
+          for (let attempt = 0; attempt < 36; attempt += 1) {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = randomBetween(0.3, 1);
+            const point = {
+              x: Math.cos(angle) * distance,
+              y: Math.sin(angle) * distance * 0.86
+            };
+            let separation = Infinity;
+
+            for (let previous = 0; previous < index; previous += 1) {
+              const other = photoItems[previous];
+              const dx = point.x - other.scatterX;
+              const dy = point.y - other.scatterY;
+              separation = Math.min(separation, Math.hypot(dx, dy));
+            }
+
+            if (separation > bestSeparation) {
+              bestSeparation = separation;
+              bestPoint = point;
+            }
+          }
+
+          item.scatterX = bestPoint.x;
+          item.scatterY = bestPoint.y;
+        }
+
+        // 第一張放正中央；多張時散落在整棵樹的立體體積內。
+        if (count === 1) {
+          item.x = 0;
+          item.z = 0.23;
+          item.y = 0.02;
+          return;
+        }
+
+        // 照片沿樹身表面以黃金角螺旋排列，避免全部堆在單一側。
+        const heightRatio = clamp(
+          (index + 0.5) / count + item.treeHeightJitter,
+          0.06,
+          0.95
+        );
+        const coneRadius = 0.02 + heightRatio * 0.6;
+        const radius = coneRadius * item.treeRadius;
+        const photoAngle = index * goldenAngle + item.treeAngleJitter;
+        item.x = Math.cos(photoAngle) * radius;
+        item.z = Math.sin(photoAngle) * radius;
+        item.y = -0.7 + heightRatio * 1.4;
+      });
+      updatePhotoCount();
+    }
+
+    function removePhoto(item) {
+      if (item.revokeUrl) URL.revokeObjectURL(item.url);
+      item.card.remove();
+      photoItems = photoItems.filter((photo) => photo.id !== item.id);
+      if (focusedPhotoId === item.id) focusedPhotoId = null;
+      arrangePhotos();
+      updatePinchStatus();
+    }
+
+    function loadPhotoSource(url, revokeUrl = false, placement = null) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+
+        image.onload = () => {
+          const item = {
+            id: nextPhotoId++,
+            url,
+            revokeUrl,
+            image,
+            card: document.createElement("article"),
+            focus: 0,
+            x: 0,
+            y: 0,
+            z: 0,
+            treeAngleJitter: randomBetween(-0.24, 0.24),
+            treeHeightJitter: randomBetween(-0.035, 0.035),
+            treeRadius: randomBetween(0.74, 0.98),
+            scatterX: 0,
+            scatterY: 0,
+            tilt: randomBetween(-8, 8),
+            screenX: 0,
+            screenY: 0
+          };
+
+          if (placement) {
+            const angleJitter = Number(placement.treeAngleJitter);
+            const heightJitter = Number(placement.treeHeightJitter);
+            const radiusRatio = Number(placement.treeRadius);
+            const scatterX = Number(placement.scatterX);
+            const scatterY = Number(placement.scatterY);
+            const tilt = Number(placement.tilt);
+            if (Number.isFinite(angleJitter)) item.treeAngleJitter = angleJitter;
+            if (Number.isFinite(heightJitter)) item.treeHeightJitter = heightJitter;
+            if (Number.isFinite(radiusRatio)) item.treeRadius = radiusRatio;
+            if (Number.isFinite(scatterX)) item.scatterX = scatterX;
+            if (Number.isFinite(scatterY)) item.scatterY = scatterY;
+            if (Number.isFinite(tilt)) item.tilt = tilt;
+          }
+
+          const removeButton = document.createElement("button");
+          removeButton.className = "photo-remove";
+          removeButton.type = "button";
+          removeButton.setAttribute("aria-label", "移除這張照片");
+          removeButton.textContent = "×";
+          removeButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            removePhoto(item);
+          });
+
+          image.alt = "插入的聖誕節照片";
+          item.card.className = "photo-card";
+          item.card.title = "用拇指和食指捏合，可放大最近的照片";
+
+          const shine = document.createElement("span");
+          shine.className = "photo-shine";
+          shine.style.animationDelay = `${-Math.random() * 4.8}s`;
+
+          const corners = ["tl", "tr", "bl", "br"].map((position) => {
+            const corner = document.createElement("span");
+            corner.className = `frame-corner ${position}`;
+            return corner;
+          });
+
+          item.card.append(image, shine, ...corners, removeButton);
+          photoLayer.append(item.card);
+          resolve(item);
+        };
+
+        image.onerror = () => {
+          if (revokeUrl) URL.revokeObjectURL(url);
+          reject(new Error("IMAGE_LOAD_FAILED"));
+        };
+
+        image.src = url;
+      });
+    }
+
+    function loadPhotoFile(file) {
+      return loadPhotoSource(URL.createObjectURL(file), true);
+    }
+
+    async function addPhotoFiles(fileList) {
+      const freeSlots = Math.max(0, MAX_PHOTOS - photoItems.length);
+      const files = Array.from(fileList || [])
+        .filter((file) =>
+          file.type.startsWith("image/") ||
+          /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name)
+        )
+        .slice(0, freeSlots);
+
+      photoInput.value = "";
+      if (!files.length) return;
+      photoCount.textContent = "正在載入照片…";
+
+      const results = await Promise.allSettled(files.map(loadPhotoFile));
+      results.forEach((result) => {
+        if (result.status === "fulfilled") photoItems.push(result.value);
+      });
+      arrangePhotos();
+      updatePinchStatus();
+    }
+
+    function selectNearestPhoto(handX, handY) {
+      if (!photoItems.length) {
+        focusedPhotoId = null;
+        return;
+      }
+
+      // 將手掌在鏡頭中的位置映射到整個畫面，找出距離手指最近的相片。
+      const pointerX = clamp(handX, 0.02, 0.98) * width;
+      const pointerY = clamp(handY, 0.02, 0.98) * height;
+      let nearest = null;
+      let nearestDistance = Infinity;
+
+      photoItems.forEach((item) => {
+        const dx = item.screenX - pointerX;
+        const dy = (item.screenY - pointerY) * 1.18;
+        const distanceToHand = Math.hypot(dx, dy);
+        if (distanceToHand < nearestDistance) {
+          nearestDistance = distanceToHand;
+          nearest = item;
+        }
+      });
+
+      focusedPhotoId = nearest ? nearest.id : null;
+    }
+
+    function updatePhotoProjection(layout, delta) {
+      const cos = Math.cos(treeYaw);
+      const sin = Math.sin(treeYaw);
+      const scatterCos = Math.cos(treeYaw * 0.72);
+      const scatterSin = Math.sin(treeYaw * 0.72);
+      const direction = focusedPhotoId !== null && pinchActive;
+
+      photoItems.forEach((item) => {
+        const rotatedX = item.x * cos - item.z * sin;
+        const rotatedZ = item.x * sin + item.z * cos;
+        const perspective = clamp(1 + rotatedZ * 0.55, 0.86, 1.14);
+        const focusEase = 1 - Math.exp((-delta / 1000) * 10);
+        const isFocused = direction && item.id === focusedPhotoId;
+        item.focus += ((isFocused ? 1 : 0) - item.focus) * focusEase;
+
+        const treeX = layout.centerX + rotatedX * layout.scale * perspective;
+        const treeY = layout.centerY + item.y * layout.scale * perspective;
+        const cloudX = item.scatterX;
+        const cloudY = item.scatterY;
+        const scatterMaxRadius = Math.min(width, height) * 0.38;
+        const scatterX =
+          layout.centerX +
+          (cloudX * scatterCos - cloudY * scatterSin) * scatterMaxRadius;
+        const scatterY =
+          layout.centerY +
+          (cloudX * scatterSin + cloudY * scatterCos) * scatterMaxRadius;
+        const x = treeX + (scatterX - treeX) * spread;
+        const y = treeY + (scatterY - treeY) * spread;
+        const frontness = clamp((rotatedZ / 0.62 + 1) / 2, 0, 1);
+        const gatheredPhotoScale = clearMode ? 0.86 : 0.46;
+        const thumbnailScale =
+          perspective * (gatheredPhotoScale + spread * (1 - gatheredPhotoScale));
+
+        // 捏合時，選中的照片會從粒子堆中飛到前景並放大。
+        const openedWidth = width < 700
+          ? clamp(width * 0.72, 210, 330)
+          : clamp(width * 0.29, 230, 400);
+        const openedScale = openedWidth / photoCardWidth;
+        const focusX = width * (width < 700 ? 0.52 : 0.55);
+        const focusY = height * (width < 700 ? 0.52 : 0.5);
+        const finalX = x + (focusX - x) * item.focus;
+        const finalY = y + (focusY - y) * item.focus;
+        const finalScale = thumbnailScale * (1 - item.focus) + openedScale * item.focus;
+        const finalRotation = (item.tilt + rotatedZ * 7) * (1 - item.focus);
+
+        item.screenX = x;
+        item.screenY = y;
+        item.card.style.width = `${photoCardWidth}px`;
+        item.card.style.transform =
+          `translate3d(${finalX}px, ${finalY}px, 0) translate(-50%, -50%) ` +
+          `rotateZ(${finalRotation}deg) scale(${finalScale})`;
+        const idleOpacity = clearMode
+          ? clamp(0.54 + frontness * 0.34 + item.focus * 0.3, 0, 1)
+          : clamp(
+            (0.14 + spread * 0.25) +
+            frontness * (0.12 + spread * 0.42) +
+            item.focus * 0.55,
+            0,
+            1
+          );
+        const finalOpacity = isFocused ? 0.95 : idleOpacity;
+        const finalZIndex = Math.round(20 + frontness * 40 + item.focus * 180);
+        item.card.style.opacity = String(finalOpacity);
+        item.card.style.zIndex = String(finalZIndex);
+        item.card.classList.toggle("is-focused", isFocused);
+      });
+
+      photoEmpty.style.left = `${layout.centerX}px`;
+      photoEmpty.style.top = `${layout.centerY}px`;
+    }
+
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      photoCardWidth = clamp(Math.min(width, height) * 0.13, 54, 86);
+
+      scene.width = Math.round(width * dpr);
+      scene.height = Math.round(height * dpr);
+      scene.style.width = `${width}px`;
+      scene.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      foregroundScene.width = Math.round(width * dpr);
+      foregroundScene.height = Math.round(height * dpr);
+      foregroundScene.style.width = `${width}px`;
+      foregroundScene.style.height = `${height}px`;
+      foregroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const overlayRect = handOverlay.getBoundingClientRect();
+      handOverlay.width = Math.max(1, Math.round(overlayRect.width * dpr));
+      handOverlay.height = Math.max(1, Math.round(overlayRect.height * dpr));
+      handCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      createSnowflakes();
+      photoEmpty.style.width = `${clamp(photoCardWidth * 0.92, 68, 82)}px`;
+      photoEmpty.style.minHeight = `${clamp(photoCardWidth * 1.12, 88, 105)}px`;
+    }
+
+    // ===== 畫面動畫 =====
+    function smoothStep(value) {
+      return value * value * (3 - 2 * value);
+    }
+
+    function drawParticleGem(
+      context,
+      x,
+      y,
+      radius,
+      shapeCos,
+      shapeSin,
+      hue,
+      saturation,
+      lightness,
+      alpha,
+      frontness
+    ) {
+      const toX = (localX, localY) => x + localX * shapeCos - localY * shapeSin;
+      const toY = (localX, localY) => y + localX * shapeSin + localY * shapeCos;
+      const top = { x: toX(0, -radius * 1.12), y: toY(0, -radius * 1.12) };
+      const right = { x: toX(radius * 0.86, 0), y: toY(radius * 0.86, 0) };
+      const bottom = { x: toX(0, radius * 1.12), y: toY(0, radius * 1.12) };
+      const left = { x: toX(-radius * 0.86, 0), y: toY(-radius * 0.86, 0) };
+      const center = { x: toX(0, -radius * 0.03), y: toY(0, -radius * 0.03) };
+
+      // 深色寶石本體
+      context.fillStyle = `hsla(${hue}, ${saturation}%, ${Math.max(18, lightness - 8)}%, ${alpha})`;
+      context.beginPath();
+      context.moveTo(top.x, top.y);
+      context.lineTo(right.x, right.y);
+      context.lineTo(bottom.x, bottom.y);
+      context.lineTo(left.x, left.y);
+      context.closePath();
+      context.fill();
+
+      // 受光切面讓粒子看起來有厚度，而不是平面的圓點。
+      const highlightLight = clamp(lightness + 14 + frontness * 8, 28, 96);
+      context.fillStyle =
+        `hsla(${hue}, ${Math.min(100, saturation + 5)}%, ${highlightLight}%, ${alpha * 0.9})`;
+      context.beginPath();
+      context.moveTo(top.x, top.y);
+      context.lineTo(center.x, center.y);
+      context.lineTo(left.x, left.y);
+      context.closePath();
+      context.fill();
+    }
+
+    function drawParticleCube(
+      context,
+      x,
+      y,
+      radius,
+      shapeCos,
+      shapeSin,
+      hue,
+      saturation,
+      lightness,
+      alpha,
+      frontness
+    ) {
+      const toX = (localX, localY) => x + localX * shapeCos - localY * shapeSin;
+      const toY = (localX, localY) => y + localX * shapeSin + localY * shapeCos;
+      const point = (localX, localY) => ({
+        x: toX(localX * radius, localY * radius),
+        y: toY(localX * radius, localY * radius)
+      });
+      const top = point(0, -1.08);
+      const upperRight = point(0.88, -0.38);
+      const right = point(0.88, 0.42);
+      const bottom = point(0, 1.08);
+      const left = point(-0.88, 0.42);
+      const upperLeft = point(-0.88, -0.38);
+      const center = point(0, 0.28);
+      const litSaturation = Math.min(100, saturation + 5);
+
+      // 頂面
+      context.fillStyle =
+        `hsla(${hue}, ${litSaturation}%, ${clamp(lightness + 19 + frontness * 5, 32, 96)}%, ${alpha})`;
+      context.beginPath();
+      context.moveTo(top.x, top.y);
+      context.lineTo(upperRight.x, upperRight.y);
+      context.lineTo(center.x, center.y);
+      context.lineTo(upperLeft.x, upperLeft.y);
+      context.closePath();
+      context.fill();
+
+      // 左側面
+      context.fillStyle =
+        `hsla(${hue}, ${saturation}%, ${clamp(lightness - 2, 20, 88)}%, ${alpha * 0.96})`;
+      context.beginPath();
+      context.moveTo(upperLeft.x, upperLeft.y);
+      context.lineTo(center.x, center.y);
+      context.lineTo(bottom.x, bottom.y);
+      context.lineTo(left.x, left.y);
+      context.closePath();
+      context.fill();
+
+      // 右側暗面
+      context.fillStyle =
+        `hsla(${hue}, ${saturation}%, ${Math.max(16, lightness - 15)}%, ${alpha * 0.94})`;
+      context.beginPath();
+      context.moveTo(upperRight.x, upperRight.y);
+      context.lineTo(right.x, right.y);
+      context.lineTo(bottom.x, bottom.y);
+      context.lineTo(center.x, center.y);
+      context.closePath();
+      context.fill();
+    }
+
+    function drawParticleSolid(
+      context,
+      x,
+      y,
+      radius,
+      shapeType,
+      shapeCos,
+      shapeSin,
+      hue,
+      saturation,
+      lightness,
+      alpha,
+      frontness
+    ) {
+      const drawShape = shapeType === "cube" ? drawParticleCube : drawParticleGem;
+      drawShape(
+        context,
+        x,
+        y,
+        radius,
+        shapeCos,
+        shapeSin,
+        hue,
+        saturation,
+        lightness,
+        alpha,
+        frontness
+      );
+    }
+
+    function drawStar(x, y, radius, time, energy) {
+      const pulse = 0.78 + Math.sin(time * 0.0023) * 0.12;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 3.2);
+      glow.addColorStop(
+        0,
+        `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${0.34 + energy * 0.22})`
+      );
+      glow.addColorStop(
+        0.35,
+        `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${0.13 + energy * 0.08})`
+      );
+      glow.addColorStop(1, `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - radius * 3.2, y - radius * 3.2, radius * 6.4, radius * 6.4);
+
+      // 八道細長星芒，讓樹頂像金色燈塔一樣有放射感。
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * 0.00025) * 0.06);
+      ctx.strokeStyle =
+        `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${0.28 + energy * 0.24})`;
+      ctx.shadowColor = lightHex;
+      ctx.shadowBlur = 14 + energy * 10;
+      ctx.lineCap = "round";
+      for (let ray = 0; ray < 8; ray += 1) {
+        const rayAngle = (ray * Math.PI) / 4;
+        const rayLength = ray % 2 === 0 ? radius * 2.8 : radius * 1.9;
+        ctx.lineWidth = ray % 2 === 0 ? Math.max(1, radius * 0.075) : Math.max(0.8, radius * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(rayAngle) * radius * 0.72, Math.sin(rayAngle) * radius * 0.72);
+        ctx.lineTo(Math.cos(rayAngle) * rayLength, Math.sin(rayAngle) * rayLength);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * 0.00035) * 0.035);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i += 1) {
+        const pointRadius = i % 2 === 0 ? radius : radius * 0.42;
+        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+        const px = Math.cos(angle) * pointRadius;
+        const py = Math.sin(angle) * pointRadius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${pulse})`;
+      ctx.shadowColor = lightHex;
+      ctx.shadowBlur = 18 + energy * 12;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawScene(time) {
+      const delta = lastFrameTime ? Math.min(40, time - lastFrameTime) : 16;
+      lastFrameTime = time;
+
+      // 用指數平滑讓手勢變化柔和，而不是突然跳到下一個狀態。
+      const easing = 1 - Math.exp((-delta / 1000) * 4.2);
+      spread += (targetSpread - spread) * easing;
+      gather += (targetGather - gather) * easing;
+
+      // 手掌移動時由手勢直接帶動；靜止一段時間後恢復自動旋轉。
+      const seconds = delta / 1000;
+      const shouldAutoRotate = performance.now() - lastManualRotationAt > 850;
+      const autoSpeed = pinchActive ? 0.1 : 0.23;
+      treeYaw += (spinMomentum + (shouldAutoRotate ? autoSpeed : 0)) * seconds;
+      spinMomentum *= Math.exp(-delta / 220);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // 雪花
+      ctx.fillStyle = "#e7fff5";
+      snowflakes.forEach((flake) => {
+        flake.y += flake.speed * (delta / 16.67);
+        flake.x += flake.drift * (delta / 16.67);
+        if (flake.y > height + 4) {
+          flake.y = -4;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x < -4) flake.x = width + 4;
+        if (flake.x > width + 4) flake.x = -4;
+
+        ctx.globalAlpha = flake.alpha * (0.7 + Math.sin(time * 0.001 + flake.phase) * 0.3);
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      const layout = getTreeLayout();
+      const { scale, centerX, centerY } = layout;
+      const toScreenX = (x) => centerX + x * scale;
+      const toScreenY = (y) => centerY + y * scale;
+      updatePhotoProjection(layout, delta);
+      pinchCursor.style.left = `${pinchScreenX}px`;
+      pinchCursor.style.top = `${pinchScreenY}px`;
+      pinchCursor.classList.toggle("is-active", pinchActive);
+
+      // 樹後的柔和光暈
+      const aura = ctx.createRadialGradient(
+        centerX,
+        centerY + scale * 0.06,
+        scale * 0.02,
+        centerX,
+        centerY + scale * 0.06,
+        scale * 0.72
+      );
+      aura.addColorStop(
+        0,
+        `rgba(${treeRgb.r}, ${treeRgb.g}, ${treeRgb.b}, ${0.12 + spread * 0.08})`
+      );
+      aura.addColorStop(
+        0.45,
+        `rgba(${treeRgb.r}, ${treeRgb.g}, ${treeRgb.b}, ${0.055 + spread * 0.03})`
+      );
+      aura.addColorStop(1, `rgba(${treeRgb.r}, ${treeRgb.g}, ${treeRgb.b}, 0)`);
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, width, height);
+
+      // 樹頂與樹身中央再加入暖金色光霧，形成參考圖的金碧輝煌層次。
+      const goldAura = ctx.createRadialGradient(
+        centerX,
+        centerY - scale * 0.18,
+        scale * 0.02,
+        centerX,
+        centerY - scale * 0.18,
+        scale * 0.7
+      );
+      goldAura.addColorStop(
+        0,
+        `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, ${0.11 + spread * 0.08})`
+      );
+      goldAura.addColorStop(
+        0.42,
+        `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, 0.045)`
+      );
+      goldAura.addColorStop(1, `rgba(${lightRgb.r}, ${lightRgb.g}, ${lightRgb.b}, 0)`);
+      ctx.fillStyle = goldAura;
+      ctx.fillRect(0, 0, width, height);
+
+      // 地面上的光池
+      ctx.save();
+      ctx.translate(centerX, toScreenY(0.79));
+      ctx.scale(1, 0.18);
+      const floorGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, scale * 0.46);
+      floorGlow.addColorStop(
+        0,
+        `rgba(${treeRgb.r}, ${treeRgb.g}, ${treeRgb.b}, ${0.12 + spread * 0.08})`
+      );
+      floorGlow.addColorStop(1, `rgba(${treeRgb.r}, ${treeRgb.g}, ${treeRgb.b}, 0)`);
+      ctx.fillStyle = floorGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, scale * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const particleScale = clamp(scale / 470, 0.72, 1.3) * 1.7;
+      const yawCos = Math.cos(treeYaw);
+      const yawSin = Math.sin(treeYaw);
+      const shapeYawCos = Math.cos(treeYaw * 0.28);
+      const shapeYawSin = Math.sin(treeYaw * 0.28);
+      const scatterYaw = treeYaw * 0.72;
+      const scatterCos = Math.cos(scatterYaw);
+      const scatterSin = Math.sin(scatterYaw);
+      const scatterMaxRadius = Math.hypot(width, height) * 0.55;
+
+      // 綠色樹身粒子
+      treeParticles.forEach((particle) => {
+        const local = clamp((spread - particle.delay * 0.18) / (1 - particle.delay * 0.18), 0, 1);
+        const move = smoothStep(local);
+        const sway = Math.sin(time * 0.001 * particle.speed + particle.phase) * 0.004;
+        const worldX = particle.x;
+        const worldZ = particle.z;
+        const baseY = particle.y;
+        const rotatedX = worldX * yawCos - worldZ * yawSin;
+        const rotatedZ = worldX * yawSin + worldZ * yawCos;
+        const perspective = clamp(1 + rotatedZ * 0.36, 0.8, 1.2);
+        const treeX = centerX + (rotatedX + sway) * scale * perspective;
+        const treeY = centerY + baseY * scale * perspective;
+        const cloudX = particle.sx * particle.scatterRadius;
+        const cloudY = particle.sy * particle.scatterRadius;
+        const scatterX = width * 0.5 +
+          (cloudX * scatterCos - cloudY * scatterSin) * scatterMaxRadius +
+          Math.sin(time * 0.0009 + particle.phase) * 13;
+        const scatterY = height * 0.5 +
+          (cloudX * scatterSin + cloudY * scatterCos) * scatterMaxRadius +
+          Math.cos(time * 0.0011 + particle.phase) * 10;
+        const x = treeX + (scatterX - treeX) * move;
+        const y = treeY + (scatterY - treeY) * move;
+        const twinkle = 0.86 + Math.sin(time * 0.0016 * particle.speed + particle.phase) * 0.14;
+        const frontness = clamp((rotatedZ / 0.62 + 1) / 2, 0, 1);
+        const alpha = clamp(
+          particle.alpha *
+          twinkle *
+          (0.92 + move * 0.08) *
+          (0.74 + frontness * 0.26) *
+          (particle.tone === "tree" ? 1 : 1.16),
+          0,
+          1
+        );
+        const { hue, saturation, lightness } = getTreeParticleColor(particle, spread);
+        const ornamentBoost = particle.tone === "tree"
+          ? 1
+          : particle.tone === "gold"
+            ? 1.16
+            : particle.tone === "red"
+              ? 1.28
+              : 1.14;
+        const radius =
+          particle.size * particleScale * particle.depth * perspective * ornamentBoost;
+        const shapeCos =
+          particle.shapeCos * shapeYawCos -
+          particle.shapeSin * shapeYawSin;
+        const shapeSin =
+          particle.shapeCos * shapeYawSin +
+          particle.shapeSin * shapeYawCos;
+
+        if (particle.foreground) {
+          ctx.fillStyle = `hsla(${hue}, ${saturation}%, ${lightness}%, ${alpha * 0.18})`;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 2.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawParticleSolid(
+          ctx,
+          x,
+          y,
+          radius,
+          particle.shapeType,
+          shapeCos,
+          shapeSin,
+          hue,
+          saturation,
+          lightness,
+          alpha,
+          frontness
+        );
+      });
+
+      // 燈泡使用 additive blending，看起來會發光。
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      lights.forEach((light) => {
+        const local = clamp((spread - light.delay * 0.15) / (1 - light.delay * 0.15), 0, 1);
+        const move = smoothStep(local);
+        const worldX = light.x;
+        const worldZ = light.z;
+        const baseY = light.y;
+        const rotatedX = worldX * yawCos - worldZ * yawSin;
+        const rotatedZ = worldX * yawSin + worldZ * yawCos;
+        const perspective = clamp(1 + rotatedZ * 0.36, 0.8, 1.2);
+        const treeX = centerX + rotatedX * scale * perspective;
+        const treeY = centerY + baseY * scale * perspective;
+        const cloudX = light.sx * light.scatterRadius;
+        const cloudY = light.sy * light.scatterRadius;
+        const scatterX = width * 0.5 +
+          (cloudX * scatterCos - cloudY * scatterSin) * scatterMaxRadius +
+          Math.sin(time * 0.001 + light.phase) * 17;
+        const scatterY = height * 0.5 +
+          (cloudX * scatterSin + cloudY * scatterCos) * scatterMaxRadius +
+          Math.cos(time * 0.0012 + light.phase) * 13;
+        const x = treeX + (scatterX - treeX) * move;
+        const y = treeY + (scatterY - treeY) * move;
+        const pulse = 0.48 + Math.sin(time * 0.0025 * light.speed + light.phase) * 0.34;
+        const frontness = clamp((rotatedZ / 0.62 + 1) / 2, 0, 1);
+        const energy = clamp(
+          0.42 + spread * 0.46 + gather * 0.17 + pulse * 0.28 + frontness * 0.12,
+          0,
+          1
+        );
+        const radius = light.size * particleScale * light.depth * perspective;
+
+        ctx.globalAlpha = energy * 0.14;
+        ctx.fillStyle = getLightColor(light);
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = Math.min(1, energy + 0.18);
+        ctx.fillStyle = getLightColor(light);
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (radius > 1.6) {
+          ctx.globalAlpha = energy * 0.72;
+          ctx.fillStyle = "#fff9dd";
+          ctx.beginPath();
+          ctx.arc(x - radius * 0.22, y - radius * 0.22, radius * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      // 樹頂星星
+      drawStar(
+        toScreenX(0),
+        toScreenY(-0.76),
+        clamp(scale * 0.06, 12, 30),
+        time,
+        Math.max(spread, gather)
+      );
+
+      drawForegroundLayer(
+        time,
+        layout,
+        yawCos,
+        yawSin,
+        particleScale,
+        scatterCos,
+        scatterSin
+      );
+      requestAnimationFrame(drawScene);
+    }
+
+    function drawForegroundLayer(
+      time,
+      layout,
+      yawCos,
+      yawSin,
+      particleScale,
+      scatterCos,
+      scatterSin
+    ) {
+      foregroundCtx.clearRect(0, 0, width, height);
+
+      // 一小部分粒子畫在照片上方，讓照片真正混在粒子堆中，而非浮在最上層。
+      const openPhotoFocus = photoItems.reduce(
+        (maximum, item) => Math.max(maximum, item.focus),
+        0
+      );
+      const visibility = 1 - openPhotoFocus * 0.9;
+      const { scale, centerX, centerY } = layout;
+      const shapeYawCos = Math.cos(treeYaw * 0.28);
+      const shapeYawSin = Math.sin(treeYaw * 0.28);
+      const scatterMaxRadius = Math.hypot(width, height) * 0.55;
+
+      treeParticles.forEach((particle) => {
+        if (!particle.foreground) return;
+
+        const local = clamp((spread - particle.delay * 0.18) / (1 - particle.delay * 0.18), 0, 1);
+        const move = smoothStep(local);
+        const rotatedX =
+          particle.x * yawCos -
+          particle.z * yawSin;
+        const rotatedZ =
+          particle.x * yawSin +
+          particle.z * yawCos;
+        const perspective = clamp(1 + rotatedZ * 0.36, 0.8, 1.2);
+        const treeX = centerX + rotatedX * scale * perspective;
+        const treeY =
+          centerY + particle.y * scale * perspective;
+        const cloudX = particle.sx * particle.scatterRadius;
+        const cloudY = particle.sy * particle.scatterRadius;
+        const scatterX =
+          width * 0.5 +
+          (cloudX * scatterCos - cloudY * scatterSin) * scatterMaxRadius;
+        const scatterY =
+          height * 0.5 +
+          (cloudX * scatterSin + cloudY * scatterCos) * scatterMaxRadius;
+        const x = treeX + (scatterX - treeX) * move;
+        const y = treeY + (scatterY - treeY) * move;
+        const { hue, saturation, lightness } = getTreeParticleColor(particle, spread);
+        const ornamentBoost = particle.tone === "tree"
+          ? 1
+          : particle.tone === "gold"
+            ? 1.16
+            : particle.tone === "red"
+              ? 1.28
+              : 1.14;
+        const radius =
+          particle.size * particleScale * particle.depth * perspective * ornamentBoost;
+        const shapeCos =
+          particle.shapeCos * shapeYawCos -
+          particle.shapeSin * shapeYawSin;
+        const shapeSin =
+          particle.shapeCos * shapeYawSin +
+          particle.shapeSin * shapeYawCos;
+
+        foregroundCtx.fillStyle =
+          `hsla(${hue}, ${saturation}%, ${lightness}%, ${particle.alpha * 0.16 * visibility})`;
+        foregroundCtx.beginPath();
+        foregroundCtx.arc(x, y, radius * 2.3, 0, Math.PI * 2);
+        foregroundCtx.fill();
+
+        drawParticleSolid(
+          foregroundCtx,
+          x,
+          y,
+          radius,
+          particle.shapeType,
+          shapeCos,
+          shapeSin,
+          hue,
+          saturation,
+          lightness,
+          particle.alpha * 0.88 * visibility,
+          clamp((rotatedZ / 0.62 + 1) / 2, 0, 1)
+        );
+      });
+
+      foregroundCtx.save();
+      foregroundCtx.globalCompositeOperation = "lighter";
+      lights.forEach((light) => {
+        if (!light.foreground) return;
+
+        const local = clamp((spread - light.delay * 0.15) / (1 - light.delay * 0.15), 0, 1);
+        const move = smoothStep(local);
+        const rotatedX =
+          light.x * yawCos -
+          light.z * yawSin;
+        const rotatedZ =
+          light.x * yawSin +
+          light.z * yawCos;
+        const perspective = clamp(1 + rotatedZ * 0.36, 0.8, 1.2);
+        const treeX = centerX + rotatedX * scale * perspective;
+        const treeY = centerY + light.y * scale * perspective;
+        const cloudX = light.sx * light.scatterRadius;
+        const cloudY = light.sy * light.scatterRadius;
+        const scatterX =
+          width * 0.5 +
+          (cloudX * scatterCos - cloudY * scatterSin) * scatterMaxRadius;
+        const scatterY =
+          height * 0.5 +
+          (cloudX * scatterSin + cloudY * scatterCos) * scatterMaxRadius;
+        const x = treeX + (scatterX - treeX) * move;
+        const y = treeY + (scatterY - treeY) * move;
+        const pulse = 0.56 + Math.sin(time * 0.0025 * light.speed + light.phase) * 0.32;
+        const radius = light.size * particleScale * light.depth * perspective;
+
+        foregroundCtx.globalAlpha = pulse * visibility;
+        foregroundCtx.fillStyle = getLightColor(light);
+        foregroundCtx.beginPath();
+        foregroundCtx.arc(x, y, radius, 0, Math.PI * 2);
+        foregroundCtx.fill();
+      });
+      foregroundCtx.restore();
+      foregroundCtx.globalAlpha = 1;
+    }
+
+    // ===== 手勢判定與相機 =====
+    function distance(a, b) {
+      // 相機畫面不是正方形，因此 x 方向要乘上長寬比。
+      const aspect = video.videoWidth && video.videoHeight
+        ? video.videoWidth / video.videoHeight
+        : 4 / 3;
+      return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+    }
+
+    // 計算有幾根手指伸直。張開手掌通常 3～4 根，握拳通常 0～1 根。
+    function measureHand(landmarks) {
+      const wrist = landmarks[0];
+      const fingers = [
+        [8, 6, 5],
+        [12, 10, 9],
+        [16, 14, 13],
+        [20, 18, 17]
+      ];
+
+      let extended = 0;
+      fingers.forEach(([tip, pip, mcp]) => {
+        const tipLength = distance(wrist, landmarks[tip]);
+        const pipLength = distance(wrist, landmarks[pip]);
+        const mcpLength = distance(wrist, landmarks[mcp]);
+        if (tipLength > pipLength * 1.08 && tipLength > mcpLength * 1.1) {
+          extended += 1;
+        }
+      });
+
+      // 拇指橫向移動，所以改用「拇指尖到食指根部」的距離判斷。
+      const thumbTip = landmarks[4];
+      const thumbIp = landmarks[3];
+      const indexMcp = landmarks[5];
+      const thumbExtended = distance(thumbTip, indexMcp) > distance(thumbIp, indexMcp) * 1.15;
+
+      return {
+        candidate: extended >= 3 ? "open" : extended <= 1 ? "fist" : null,
+        extended,
+        thumbExtended
+      };
+    }
+
+    function trackHandRotation(landmarks, now) {
+      // 使用手腕上一點（掌心）的 x 座標，比單根手指更穩定。
+      const rawX = 1 - landmarks[9].x;
+      if (filteredHandX === null) filteredHandX = rawX;
+
+      const previousX = filteredHandX;
+      filteredHandX += (rawX - filteredHandX) * 0.45;
+      const deltaX = filteredHandX - previousX;
+
+      if (Math.abs(deltaX) > 0.0017) {
+        // 乘上係數可把相機中的一小段移動，轉換成明顯的 3D 旋轉。
+        treeYaw += deltaX * 4.8;
+        spinMomentum = clamp(deltaX * 22, -0.75, 0.75);
+        lastManualRotationAt = now;
+      }
+    }
+
+    function updatePinchGesture(landmarks, now) {
+      const pinchDistance = distance(landmarks[4], landmarks[8]);
+      const palmSize = Math.max(0.025, distance(landmarks[0], landmarks[9]));
+      const isPinching = pinchDistance < clamp(palmSize * 0.43, 0.024, 0.052);
+
+      if (isPinching) {
+        pinchOnFrames += 1;
+        pinchOffFrames = 0;
+      } else {
+        pinchOffFrames += 1;
+        pinchOnFrames = 0;
+      }
+
+      const handX = 1 - landmarks[9].x;
+      const handY = landmarks[9].y;
+
+      if (!pinchActive && pinchOnFrames >= 2) {
+        pinchActive = true;
+        selectNearestPhoto(handX, handY);
+        applyGesture("pinch");
+      } else if (pinchActive && pinchOffFrames >= 2) {
+        pinchActive = false;
+        focusedPhotoId = null;
+        if (activeGesture === "pinch") applyGesture("idle");
+      }
+
+      if (pinchActive) {
+        pinchScreenX = clamp(handX, 0, 1) * width;
+        pinchScreenY = clamp(handY, 0, 1) * height;
+        if (focusedPhotoId === null) selectNearestPhoto(handX, handY);
+        updatePinchStatus();
+      }
+
+      return pinchActive;
+    }
+
+    function updatePinchStatus() {
+      if (activeGesture !== "pinch") return;
+      statusDetail.textContent = photoItems.length
+        ? focusedPhotoId !== null
+          ? "正在放大離手指最近的相片"
+          : "把手移到相片附近再捏合"
+        : "先用「插入照片」加入相片";
+    }
+
+    let activeGesture = "idle";
+    let candidateGesture = null;
+    let candidateFrames = 0;
+    let unknownGestureFrames = 0;
+    let lastHandSeen = 0;
+
+    function applyGesture(gesture) {
+      if (gesture === activeGesture) return;
+      activeGesture = gesture;
+
+      if (gesture === "open") {
+        targetSpread = 1;
+        targetGather = 0;
+        status.className = "status is-open";
+        statusTitle.textContent = "張開手掌 · 燈光全開";
+        statusDetail.textContent = "粒子正在散開";
+      } else if (gesture === "fist") {
+        targetSpread = 0;
+        targetGather = 1;
+        status.className = "status is-fist";
+        statusTitle.textContent = "握緊拳頭 · 能量聚攏";
+        statusDetail.textContent = "粒子正在回到樹形";
+      } else if (gesture === "pinch") {
+        targetSpread = 0;
+        targetGather = 0.12;
+        status.className = "status is-pinch";
+        statusTitle.textContent = "捏合手勢 · 相片放大";
+        statusDetail.textContent = photoItems.length
+          ? "正在放大離手指最近的相片"
+          : "先用「插入照片」加入相片";
+      } else {
+        targetSpread = 0;
+        targetGather = 0.12;
+        status.className = "status";
+        statusTitle.textContent = "等待手勢";
+        statusDetail.textContent = "舉起手，左右移動可旋轉";
+      }
+    }
+
+    function registerGesture(candidate) {
+      if (!candidate) {
+        // 手勢模糊或未識別時回到一般樹形，大小與握拳狀態一致。
+        unknownGestureFrames += 1;
+        if (unknownGestureFrames >= 6 && activeGesture !== "idle") {
+          applyGesture("idle");
+        }
+        return;
+      }
+
+      unknownGestureFrames = 0;
+
+      // 同一個手勢連續出現 3 幀才切換，可減少鏡頭抖動造成的誤判。
+      if (candidate === candidateGesture) {
+        candidateFrames += 1;
+      } else {
+        candidateGesture = candidate;
+        candidateFrames = 1;
+      }
+
+      if (candidateFrames >= 3 && activeGesture !== candidate) {
+        applyGesture(candidate);
+      }
+    }
+
+    const handConnections = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
+    ];
+
+    function drawHand(landmarks) {
+      const rect = handOverlay.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      handCtx.clearRect(0, 0, w, h);
+
+      // 畫面中的相機預覽有水平翻轉，所以手勢骨架也要翻轉 x 座標。
+      const point = (index) => ({
+        x: (1 - landmarks[index].x) * w,
+        y: landmarks[index].y * h
+      });
+
+      handCtx.lineCap = "round";
+      handCtx.lineJoin = "round";
+      handCtx.lineWidth = 1.25;
+      handCtx.strokeStyle = pinchActive
+        ? "rgba(142, 217, 255, 0.9)"
+        : activeGesture === "open"
+          ? "rgba(255, 210, 122, 0.82)"
+          : "rgba(98, 214, 161, 0.8)";
+      handCtx.shadowColor = handCtx.strokeStyle;
+      handCtx.shadowBlur = 7;
+
+      handConnections.forEach(([from, to]) => {
+        const a = point(from);
+        const b = point(to);
+        handCtx.beginPath();
+        handCtx.moveTo(a.x, a.y);
+        handCtx.lineTo(b.x, b.y);
+        handCtx.stroke();
+      });
+
+      landmarks.forEach((_, index) => {
+        const p = point(index);
+        handCtx.fillStyle = "#e9fff6";
+        handCtx.beginPath();
+        handCtx.arc(p.x, p.y, index === 0 ? 2.6 : 1.7, 0, Math.PI * 2);
+        handCtx.fill();
+      });
+      handCtx.shadowBlur = 0;
+    }
+
+    function clearHand() {
+      const rect = handOverlay.getBoundingClientRect();
+      handCtx.clearRect(0, 0, rect.width, rect.height);
+    }
+
+    function onHandResults(results) {
+      const now = performance.now();
+      const landmarksList = results.multiHandLandmarks || [];
+
+      if (landmarksList.length > 0) {
+        lastHandSeen = now;
+        const landmarks = landmarksList[0];
+        trackHandRotation(landmarks, now);
+        const isPinching = updatePinchGesture(landmarks, now);
+        drawHand(landmarks);
+        if (!isPinching) {
+          registerGesture(measureHand(landmarks).candidate);
+        }
+      } else if (now - lastHandSeen > 520) {
+        candidateGesture = null;
+        candidateFrames = 0;
+        unknownGestureFrames = 0;
+        pinchActive = false;
+        pinchOnFrames = 0;
+        pinchOffFrames = 0;
+        focusedPhotoId = null;
+        filteredHandX = null;
+        clearHand();
+        if (activeGesture !== "idle") applyGesture("idle");
+      }
+    }
+
+    function setLoadingStep(message, detail) {
+      loadMessage.textContent = message;
+      loadDetail.textContent = detail;
+    }
+
+    function loadFallbackHandsSdk() {
+      if (handsFallbackStarted || typeof window.Hands === "function") return;
+      handsFallbackStarted = true;
+      handsLoadFailed = false;
+      handsCdnBase =
+        "https://unpkg.com/@mediapipe/hands@0.4.1675469240";
+
+      const fallbackScript = document.createElement("script");
+      fallbackScript.src = `${handsCdnBase}/hands.js`;
+      fallbackScript.crossOrigin = "anonymous";
+      fallbackScript.onload = () => {
+        handsLoadFailed = typeof window.Hands !== "function";
+      };
+      fallbackScript.onerror = () => {
+        handsLoadFailed = true;
+      };
+      document.head.append(fallbackScript);
+    }
+
+    async function waitForHandsSdk() {
+      const startedAt = performance.now();
+
+      // CDN 可能較慢；每 200ms 檢查一次，讓頁面其餘部分仍可正常動畫。
+      while (typeof window.Hands !== "function") {
+        if (handsLoadFailed) throw new Error("MODEL_SCRIPT_FAILED");
+        const elapsed = performance.now() - startedAt;
+        if (elapsed > 8000 && !handsFallbackStarted) {
+          loadFallbackHandsSdk();
+        }
+        if (elapsed > 30000) throw new Error("MODEL_LOAD_TIMEOUT");
+        await new Promise((resolve) => window.setTimeout(resolve, 200));
+      }
+    }
+
+    function showStartError(message, detail) {
+      gate.classList.remove("is-hidden");
+      gateTitle.textContent = message;
+      setLoadingStep(message, detail);
+      startButton.textContent = "僅欣賞聖誕樹";
+      startButton.dataset.mode = "skip";
+      startButton.disabled = false;
+      applyGesture("idle");
+      statusTitle.textContent = "相機或模型未連線";
+      statusDetail.textContent = "仍可欣賞粒子聖誕樹";
+      cameraState.textContent = "離線";
+    }
+
+    async function openCameraStream() {
+      if (!window.isSecureContext && location.protocol !== "file:") {
+        throw new Error("INSECURE_CONTEXT");
+      }
+
+      const preferredConstraints = {
+        audio: false,
+        video: {
+          facingMode: "user",
+          width: { ideal: 960 },
+          height: { ideal: 720 }
+        }
+      };
+
+      try {
+        return await navigator.mediaDevices.getUserMedia(preferredConstraints);
+      } catch (error) {
+        // 某些鏡頭不接受指定解析度時，改用瀏覽器預設值再試一次。
+        if (
+          error.name === "OverconstrainedError" ||
+          error.name === "ConstraintNotSatisfiedError"
+        ) {
+          return navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: true
+          });
+        }
+        throw error;
+      }
+    }
+
+    async function startExperience() {
+      if (startRequested) return;
+      startRequested = true;
+      startButton.disabled = true;
+      startButton.textContent = "正在準備…";
+
+      const slowTimer = window.setTimeout(() => {
+        setLoadingStep(
+          "手勢模型仍在載入…",
+          "第一次使用需要下載模型，可能需要 10～30 秒。請保持網路連線並稍候。"
+        );
+      }, 5500);
+      let startupStage = "camera";
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error(
+            location.protocol === "file:"
+              ? "LOCAL_FILE_CAMERA"
+              : "NO_CAMERA_API"
+          );
+        }
+
+        setLoadingStep(
+          "正在請求相機權限…",
+          "請在瀏覽器跳出的提示中選擇「允許」。如果沒有看到提示，請檢查網址列旁的相機圖示。"
+        );
+
+        stream = await openCameraStream();
+
+        video.srcObject = stream;
+        await video.play();
+        cameraCard.classList.add("is-live");
+        cameraState.textContent = "鏡頭已開啟";
+
+        // 依照相機實際比例調整預覽框，避免手勢骨架和影像錯位。
+        if (video.videoWidth && video.videoHeight) {
+          cameraStage.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+          resizeCanvas();
+        }
+
+        setLoadingStep(
+          "正在載入手勢模型…",
+          "MediaPipe 正在準備手掌辨識。載入完成後，把手放在鏡頭前即可開始。"
+        );
+
+        startupStage = "model";
+        await waitForHandsSdk();
+
+        hands = new window.Hands({
+          locateFile: (file) => `${handsCdnBase}/${file}`
+        });
+
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.66,
+          minTrackingConfidence: 0.62
+        });
+        hands.onResults(onHandResults);
+        if (typeof hands.initialize === "function") {
+          await hands.initialize();
+        }
+
+        modelReady = true;
+        window.clearTimeout(slowTimer);
+        cameraState.textContent = "追蹤中";
+        setLoadingStep(
+          "相機與模型已就緒",
+          "左右移動手掌可旋轉；捏合可放大相片；張手、握拳可散開或聚攏。"
+        );
+        gateTitle.textContent = "準備好了";
+        startButton.textContent = "開始互動";
+        startButton.disabled = false;
+        startButton.dataset.mode = "ready";
+      } catch (error) {
+        window.clearTimeout(slowTimer);
+        console.error("聖誕樹啟動失敗：", error);
+
+        let message = "無法取得相機畫面。";
+        let detail = "請確認瀏覽器已允許相機權限，然後重新整理頁面再試一次。";
+        let cameraLabel = "相機未連線";
+        const technicalReason = error?.name || error?.message || "初始化錯誤";
+
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          message = "相機權限被拒絕了。";
+          detail = "點一下網址列旁的相機圖示，允許相機後重新整理頁面。你也可以先關閉提示，欣賞聖誕樹動畫。";
+        } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+          message = "找不到可用的相機。";
+          detail = "請接上相機或使用具有鏡頭的裝置，再重新整理頁面。";
+        } else if (error.message === "MODEL_SCRIPT_FAILED") {
+          message = "MediaPipe 手勢模型沒有載入。";
+          detail = "請確認可以連上 cdn.jsdelivr.net，或稍後重新整理頁面再試一次。";
+          cameraLabel = "模型未載入";
+        } else if (error.message === "MODEL_LOAD_TIMEOUT") {
+          message = "手勢模型載入逾時。";
+          detail = "請檢查網路連線後重新整理頁面；如果 CDN 被封鎖，手勢辨識將無法使用。";
+          cameraLabel = "模型逾時";
+        } else if (error.message === "INSECURE_CONTEXT") {
+          message = "目前網址不允許使用相機。";
+          detail = "請改用 http://localhost 或 HTTPS 開啟；最簡單的方法是在資料夾執行 python -m http.server 8000。";
+          cameraLabel = "網址不安全";
+        } else if (error.message === "LOCAL_FILE_CAMERA") {
+          message = "直接開啟檔案時無法使用相機。";
+          detail = "請在 index.html 所在資料夾執行 python -m http.server 8000，再開啟 http://localhost:8000/ 並允許相機權限。";
+          cameraLabel = "需要本機伺服器";
+        } else if (error.message === "NO_CAMERA_API") {
+          message = "這個瀏覽器不支援相機功能。";
+          detail = "建議使用最新版 Chrome 或 Edge 開啟此頁面。";
+        } else if (startupStage === "model") {
+          message = "MediaPipe 手勢模型初始化失敗。";
+          detail = `可能是 CDN 或模型檔案暫時無法下載。錯誤資訊：${technicalReason}。請確認網路連線後重新整理。`;
+          cameraLabel = "模型初始化失敗";
+        } else {
+          detail += ` 相機錯誤資訊：${technicalReason}。`;
+        }
+
+        cameraState.textContent = cameraLabel;
+        showStartError(message, detail);
+      }
+    }
+
+    async function detectLoop() {
+      if (!modelReady || !hands || video.readyState < 2) {
+        window.setTimeout(detectLoop, 120);
+        return;
+      }
+
+      try {
+        await hands.send({ image: video });
+      } catch (error) {
+        console.warn("手勢辨識暫時中斷：", error);
+      }
+      window.setTimeout(detectLoop, 55);
+    }
+
+    function startDetection() {
+      if (detectionStarted) return;
+      detectionStarted = true;
+      detectLoop();
+    }
+
+    async function handleStartClick() {
+      if (startButton.dataset.mode === "skip") {
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+        }
+        cameraCard.classList.remove("is-live");
+        cameraState.textContent = "已關閉";
+        gate.classList.add("is-hidden");
+        return;
+      }
+
+      if (startButton.dataset.mode === "ready") {
+        gate.classList.add("is-hidden");
+        cameraState.textContent = "追蹤中";
+        startDetection();
+        return;
+      }
+
+      await startExperience();
+      if (modelReady) {
+        gate.classList.add("is-hidden");
+        cameraState.textContent = "追蹤中";
+        startDetection();
+      }
+    }
+
+    function setClearMode(active) {
+      clearMode = active;
+      document.body.classList.toggle("is-clear-mode", clearMode);
+      clearToggle.textContent = clearMode ? "返回" : "清屏";
+      clearToggle.setAttribute("aria-pressed", String(clearMode));
+      clearToggle.setAttribute(
+        "aria-label",
+        clearMode ? "返回互動模式" : "進入清屏模式"
+      );
+
+      if (clearMode && document.activeElement === editableName) {
+        editableName.blur();
+      }
+    }
+
+    function imageToBakedDataUrl(image) {
+      const maxSide = 1280;
+      const sourceWidth = image.naturalWidth || image.width || 1;
+      const sourceHeight = image.naturalHeight || image.height || 1;
+      const resizeScale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(sourceWidth * resizeScale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * resizeScale));
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#071315";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.86);
+    }
+
+    function captureCleanSiteTemplate() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.removeAttribute("style");
+      clone.querySelector("#baked-config")?.remove();
+      clone.querySelector("body")?.classList.remove("is-clear-mode");
+      clone.querySelector("#photo-layer")?.replaceChildren();
+
+      const photoEmptyClone = clone.querySelector("#photo-empty");
+      photoEmptyClone?.removeAttribute("hidden");
+      photoEmptyClone?.removeAttribute("style");
+
+      const photoCountClone = clone.querySelector("#photo-count");
+      if (photoCountClone) photoCountClone.textContent = "尚未加入照片";
+
+      const editableNameClone = clone.querySelector("#editable-name");
+      if (editableNameClone) editableNameClone.textContent = "xxx";
+
+      const photoAddClone = clone.querySelector("#photo-add");
+      photoAddClone?.removeAttribute("disabled");
+      photoAddClone?.removeAttribute("style");
+
+      const clearClone = clone.querySelector("#clear-toggle");
+      if (clearClone) {
+        clearClone.textContent = "清屏";
+        clearClone.setAttribute("aria-label", "進入清屏模式");
+        clearClone.setAttribute("aria-pressed", "false");
+      }
+
+      const saveClone = clone.querySelector("#site-save-button");
+      if (saveClone) {
+        saveClone.textContent = "保存分享網站";
+        saveClone.removeAttribute("disabled");
+      }
+
+      const gateClone = clone.querySelector("#gate");
+      gateClone?.setAttribute("class", "gate");
+      const gateTitleClone = clone.querySelector("#gate-title");
+      if (gateTitleClone) gateTitleClone.textContent = "把光交給你的手";
+      const loadMessageClone = clone.querySelector("#load-message");
+      if (loadMessageClone) {
+        loadMessageClone.textContent = "開始前，請允許瀏覽器使用相機。";
+      }
+      const loadDetailClone = clone.querySelector("#load-detail");
+      if (loadDetailClone) {
+        loadDetailClone.textContent =
+          "第一次使用時，MediaPipe 手勢模型需要從網路下載，可能需要幾秒鐘。";
+      }
+      const startClone = clone.querySelector("#start-button");
+      if (startClone) {
+        startClone.textContent = "允許相機，開始互動";
+        startClone.removeAttribute("disabled");
+        startClone.removeAttribute("data-mode");
+      }
+
+      const statusClone = clone.querySelector("#status");
+      statusClone?.setAttribute("class", "status");
+      const statusTitleClone = clone.querySelector("#status-title");
+      if (statusTitleClone) statusTitleClone.textContent = "等待手勢";
+      const statusDetailClone = clone.querySelector("#status-detail");
+      if (statusDetailClone) {
+        statusDetailClone.textContent = "舉起手，左右移動可旋轉";
+      }
+
+      const cameraCardClone = clone.querySelector("#camera-card");
+      cameraCardClone?.setAttribute("class", "camera-card");
+      const cameraStateClone = clone.querySelector("#camera-state");
+      if (cameraStateClone) cameraStateClone.textContent = "待機";
+      clone.querySelector(".camera-stage")?.removeAttribute("style");
+
+      clone.querySelectorAll("canvas").forEach((canvas) => {
+        canvas.removeAttribute("width");
+        canvas.removeAttribute("height");
+        canvas.removeAttribute("style");
+      });
+
+      const themeDotsClone = [...clone.querySelectorAll(".theme-dot")];
+      themeDotsClone.forEach((button, index) => {
+        button.classList.toggle("is-active", index === 0);
+      });
+      const treeColorClone = clone.querySelector("#tree-color");
+      if (treeColorClone) treeColorClone.value = "#0c9a61";
+      const lightColorClone = clone.querySelector("#light-color");
+      if (lightColorClone) lightColorClone.value = "#ffd15c";
+
+      return `<!DOCTYPE html>\n${clone.outerHTML}`;
+    }
+
+    async function saveShareSite() {
+      const previousLabel = siteSaveButton.textContent;
+      siteSaveButton.disabled = true;
+      siteSaveButton.textContent = "正在保存…";
+
+      try {
+        const photos = photoItems.map((item) => ({
+          src: imageToBakedDataUrl(item.image),
+          placement: {
+            treeAngleJitter: item.treeAngleJitter,
+            treeHeightJitter: item.treeHeightJitter,
+            treeRadius: item.treeRadius,
+            scatterX: item.scatterX,
+            scatterY: item.scatterY,
+            tilt: item.tilt
+          }
+        }));
+
+        const config = {
+          version: 1,
+          treeHex,
+          lightHex,
+          name: editableName.textContent.trim() || "xxx",
+          photos
+        };
+        const payload = JSON.stringify(config).replace(/</g, "\\u003c");
+        const configTag =
+          '<script id="baked-config" type="application/json">' +
+          payload +
+          "<" +
+          "/script>";
+        const template = captureCleanSiteTemplate();
+        const sharedHtml = template.replace("</head>", `${configTag}\n</head>`);
+        const blob = new Blob([sharedHtml], { type: "text/html;charset=utf-8" });
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = "index.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
+        siteSaveButton.textContent = "已保存";
+      } catch (error) {
+        console.error("保存分享網站失敗：", error);
+        siteSaveButton.textContent = "保存失敗";
+      } finally {
+        window.setTimeout(() => {
+          siteSaveButton.disabled = false;
+          siteSaveButton.textContent = previousLabel;
+        }, 1500);
+      }
+    }
+
+    async function applyBakedConfig() {
+      if (!bakedConfig) return;
+
+      setPalette(
+        bakedConfig.treeHex || "#0c9a61",
+        bakedConfig.lightHex || "#ffd15c",
+        false
+      );
+      if (typeof bakedConfig.name === "string") {
+        editableName.textContent =
+          bakedConfig.name.replace(/\s+/g, " ").trim().slice(0, 24) || "xxx";
+      }
+
+      const savedPhotos = Array.isArray(bakedConfig.photos)
+        ? bakedConfig.photos.slice(0, MAX_PHOTOS)
+        : [];
+      const loaded = await Promise.allSettled(
+        savedPhotos.map((photo) =>
+          loadPhotoSource(photo.src, false, photo.placement || null)
+        )
+      );
+      loaded.forEach((result) => {
+        if (result.status === "fulfilled") photoItems.push(result.value);
+      });
+      arrangePhotos(true);
+      updatePhotoCount();
+    }
+
+    const NAME_STORAGE_KEY = "gesture-christmas-tree-name";
+
+    try {
+      const savedName = window.localStorage.getItem(NAME_STORAGE_KEY);
+      if (savedName) editableName.textContent = savedName;
+    } catch (error) {
+      console.info("瀏覽器未允許記住名字，但仍可正常編輯。");
+    }
+
+    function saveEditableName() {
+      const cleanName = editableName.innerText
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 24);
+      editableName.textContent = cleanName || "xxx";
+      try {
+        window.localStorage.setItem(NAME_STORAGE_KEY, editableName.textContent);
+      } catch (error) {
+        // 某些隱私模式不允許 localStorage，不影響頁面其他功能。
+      }
+    }
+
+    editableName.addEventListener("blur", saveEditableName);
+    editableName.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        editableName.blur();
+      }
+    });
+    editableName.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const text = event.clipboardData.getData("text/plain").replace(/\s+/g, " ");
+      document.execCommand("insertText", false, text);
+    });
+
+    function openPhotoPicker() {
+      if (photoItems.length < MAX_PHOTOS) photoInput.click();
+    }
+
+    photoAdd.addEventListener("click", openPhotoPicker);
+    photoEmpty.addEventListener("click", openPhotoPicker);
+    photoInput.addEventListener("change", () => {
+      addPhotoFiles(photoInput.files).catch((error) => {
+        console.error("照片載入失敗：", error);
+        updatePhotoCount();
+      });
+    });
+    clearToggle.addEventListener("click", () => {
+      setClearMode(!clearMode);
+    });
+    siteSaveButton.addEventListener("click", saveShareSite);
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && clearMode) {
+        setClearMode(false);
+      }
+    });
+
+    // ===== 自訂樹身與燈光配色 =====
+    treeColorInput.addEventListener("input", () => {
+      setPalette(treeColorInput.value, lightColorInput.value);
+    });
+    lightColorInput.addEventListener("input", () => {
+      setPalette(treeColorInput.value, lightColorInput.value);
+    });
+    themeDots.forEach((button) => {
+      button.addEventListener("click", () => {
+        setPalette(button.dataset.tree, button.dataset.light);
+      });
+    });
+
+    try {
+      const savedColors = JSON.parse(
+        window.localStorage.getItem("gesture-tree-colors-gold-v2")
+      );
+      setPalette(savedColors?.treeHex || "#0c9a61", savedColors?.lightHex || "#ffd15c", false);
+    } catch (error) {
+      setPalette("#0c9a61", "#ffd15c", false);
+    }
+
+    startButton.addEventListener("click", handleStartClick);
+    window.addEventListener("resize", resizeCanvas);
+    handsScript.addEventListener("error", loadFallbackHandsSdk);
+    handsScript.addEventListener("load", () => {
+      if (typeof window.Hands !== "function") loadFallbackHandsSdk();
+    });
+
+    // 字型完全背景下載，即使字型 CDN 很慢也不會卡住開場按鈕。
+    window.setTimeout(() => {
+      const fontStylesheet = document.createElement("link");
+      fontStylesheet.rel = "stylesheet";
+      fontStylesheet.href =
+        "https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/400.css";
+      document.head.append(fontStylesheet);
+    }, 0);
+
+    applyBakedConfig().catch((error) => {
+      console.error("分享版照片載入失敗：", error);
+      updatePhotoCount();
+    });
+
+    // 先啟動聖誕樹動畫，即使相機或模型還在載入，背景也不會空白。
+    createTreeParticles();
+    updatePhotoCount();
+    resizeCanvas();
+    requestAnimationFrame(drawScene);
+
+    // 關閉頁面時停止相機，避免鏡頭指示燈一直亮著。
+    window.addEventListener("beforeunload", () => {
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+    });
+  </script>
+</body>
+</html>
